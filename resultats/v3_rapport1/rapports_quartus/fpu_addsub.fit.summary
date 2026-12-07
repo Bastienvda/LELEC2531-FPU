@@ -1,0 +1,16 @@
+Fitter Status : Successful - Mon Dec 07 12:21:02 2026
+Quartus Prime Version : 18.1.0 Build 625 09/12/2018 SJ Lite Edition
+Revision Name : fpu_addsub
+Top-level Entity Name : fpu_top
+Family : Cyclone IV E
+Device : EP4CE22F17C6
+Timing Models : Final
+Total logic elements : 1,080 / 22,320 ( 5 % )
+    Total combinational functions : 1,057 / 22,320 ( 5 % )
+    Dedicated logic registers : 143 / 22,320 ( < 1 % )
+Total registers : 143
+Total pins : 69 / 154 ( 45 % )
+Total virtual pins : 0
+Total memory bits : 0 / 608,256 ( 0 % )
+Embedded Multiplier 9-bit elements : 0 / 132 ( 0 % )
+Total PLLs : 0 / 4 ( 0 % )
