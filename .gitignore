@@ -1,0 +1,62 @@
+# =============================================================
+# .gitignore - Projet LELEC2531 P3 (FPU) - Quartus 18.1 + ModelSim
+# On versionne les SOURCES (.sv, .qpf, .qsf, .sdc, .stp, .s, .hex, .py)
+# et on ignore tout ce que Quartus et ModelSim regenerent.
+# =============================================================
+
+# --- Quartus : dossiers et fichiers generes ---
+db/
+incremental_db/
+output_files/
+greybox_tmp/
+qdb/
+tmp-clearbox/
+hc_output/
+*.qws
+*.rpt
+*.summary
+*.smsg
+*.done
+*.jdi
+*.pin
+*.sld
+*.qarlog
+*.qar
+*.bak
+*.orig
+*.chg
+c5_pin_model_dump.txt
+PLLJ_PLLSPE_INFO.txt
+
+# Fichiers de programmation : ignores par defaut...
+*.sof
+*.pof
+*.jic
+# ...sauf la version de demo, rangee volontairement dans releases/
+!releases/*.sof
+
+# --- ModelSim / simulation (regenere a chaque lancement) ---
+simulation/modelsim/rtl_work/
+simulation/modelsim/gate_work/
+simulation/modelsim/*.do
+simulation/modelsim/*.vo
+simulation/modelsim/*.sdo
+simulation/modelsim/*.vho
+simulation/modelsim/modelsim.ini
+simulation/modelsim/msim_transcript
+work/
+rtl_work/
+transcript
+*.wlf
+wlf*
+
+# --- Python ---
+__pycache__/
+*.pyc
+.venv/
+
+# --- Systeme / editeurs ---
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/

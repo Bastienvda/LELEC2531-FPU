@@ -1,0 +1,12 @@
+# Fins de ligne normalisees automatiquement (Windows <-> Raspberry Pi)
+* text=auto
+
+# Scripts executes sur le Pi : toujours en fin de ligne Unix
+*.py text eol=lf
+*.sh text eol=lf
+
+# Fichiers binaires : jamais modifies par Git
+*.sof binary
+*.png binary
+*.jpg binary
+*.pdf binary
