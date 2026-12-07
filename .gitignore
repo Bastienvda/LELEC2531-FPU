@@ -60,3 +60,8 @@ __pycache__/
 Thumbs.db
 desktop.ini
 .vscode/
+
+# --- Archives de resultats : on garde les rapports copies volontairement ---
+!resultats/**/*.rpt
+!resultats/**/*.summary
+!resultats/**/transcript
