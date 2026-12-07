@@ -1,0 +1,14 @@
+Analysis & Synthesis Status : Successful - Sun Oct 25 14:52:15 2026
+Quartus Prime Version : 18.1.0 Build 625 09/12/2018 SJ Lite Edition
+Revision Name : fpu_addsub
+Top-level Entity Name : fpu_top
+Family : Cyclone IV E
+Total logic elements : 1,102
+    Total combinational functions : 1,062
+    Dedicated logic registers : 142
+Total registers : 142
+Total pins : 69
+Total virtual pins : 0
+Total memory bits : 0
+Embedded Multiplier 9-bit elements : 0
+Total PLLs : 0

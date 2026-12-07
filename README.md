@@ -21,8 +21,8 @@ processeur ARM pipeliné du Lab 5 et pilotée par un Raspberry Pi via SPI.
 
 | Tag | Version |
 |---|---|
-| `v1-ftz` | Flush-to-zero seul, calcul en 1 cycle |
-| `v2-ieee` | Dénormalisés IEEE + option flush-to-zero, 1 cycle |
+| `resultats/v1_ftz_seul/` | v1 : flush-to-zero seul, calcul en 1 cycle (code et mesures archivés) |
+| `resultats/v2_ieee_ftz_option/` | v2 : dénormalisés IEEE + option FTZ, 1 cycle (code et mesures archivés) |
 | `v-rapport1` | Version du rapport 1 : IEEE + option FTZ, calcul en 2 cycles (multicycle) |
 | `v-base` | Version de base intégrée au système (à venir) |
 | `v-pipeline` | Version optimisée pipelinée (à venir) |
