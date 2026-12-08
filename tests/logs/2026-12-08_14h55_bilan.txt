@@ -1,0 +1,33 @@
+==============================================================================
+Bilan du banc LELEC2531 (Raspberry Pi <-> DE0-Nano)
+Date      : 08/12/2026 14:55:49
+Machine   : pi-fpu, Debian GNU/Linux 12 (bookworm), noyau 6.12.119+rpt-rpi-v8 (aarch64)
+Python    : 3.11.2
+Dépôt     : branche main, commit 7365c2e (Bilan matériel du 08/12/2026 14:39 : 4/8 OK, 2 attention, 2 en échec)
+Graine    : 1796738149  (valeurs aléatoires reproductibles)
+==============================================================================
+[1] Alimentation             ATTENTION  sous-tension survenue depuis le démarrage
+      get_throttled = 0x50000   temp=48.9'C
+      Cause probable : chargeur trop faible (il faut 5 V / 2,5 A) ou câble trop long et fin.
+[2] Réseau (Internet, DNS)   OK         Internet et DNS OK (adresses du Pi : 192.168.137.76)
+      github.com = 140.82.121.4
+[3] Heure                    ATTENTION  horloge NON synchronisée (le Pi croit être le 08/12/2026 14:55)
+      Le Pi n'a pas de pile : sans Internet, il repart de la date de l'image.
+      Les commits et les journaux seront mal datés. Attendre 1 min après le démarrage
+      ou réparer Internet (test 2).
+[4] Accès GitHub             OK         accès GitHub OK (clé de déploiement)
+[5] Pilote SPI               OK         /dev/spidev0.0 ouvert à 0.5 MHz
+[6] FPGA présent             OK         signature 0xCAFE reçue
+      réponse 0xCAFE000B : KEY1=0 KEY0=0 SW=0000 LEDs+1=11
+[7] SPI dans les deux sens   OK         20 valeurs écrites puis relues sans erreur
+      Pi -> FPGA (MOSI) et FPGA -> Pi (MISO) fonctionnent.
+[8] Fiabilité et vitesse     OK         0 erreur à 0.5 MHz ; plus haute vitesse sans erreur : 8 MHz
+       0.5 MHz :   0 erreur(s) sur 500 allers-retours,  7724 échanges SPI/s
+       1.0 MHz :   0 erreur(s) sur 500 allers-retours,  9076 échanges SPI/s
+       2.0 MHz :   0 erreur(s) sur 500 allers-retours, 15479 échanges SPI/s
+       4.0 MHz :   0 erreur(s) sur 500 allers-retours, 20977 échanges SPI/s
+       8.0 MHz :   0 erreur(s) sur 500 allers-retours, 31642 échanges SPI/s
+      Les échanges/s sont limités par Python sur le Pi, pas par le FPGA.
+------------------------------------------------------------------------------
+BILAN : 6/8 OK, 2 attention
+LEDs  : 11111111  -> tout est OK
