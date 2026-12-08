@@ -19,6 +19,7 @@ hc_output/
 *.done
 *.jdi
 *.pin
+*.qdf
 *.sld
 *.qarlog
 *.qar
@@ -36,14 +37,7 @@ PLLJ_PLLSPE_INFO.txt
 !releases/*.sof
 
 # --- ModelSim / simulation (regenere a chaque lancement) ---
-simulation/modelsim/rtl_work/
-simulation/modelsim/gate_work/
-simulation/modelsim/*.do
-simulation/modelsim/*.vo
-simulation/modelsim/*.sdo
-simulation/modelsim/*.vho
-simulation/modelsim/modelsim.ini
-simulation/modelsim/msim_transcript
+**/simulation/modelsim/
 work/
 rtl_work/
 transcript
