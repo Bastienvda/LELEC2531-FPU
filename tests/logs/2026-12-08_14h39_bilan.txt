@@ -1,0 +1,37 @@
+==============================================================================
+Bilan du banc LELEC2531 (Raspberry Pi <-> DE0-Nano)
+Date      : 08/12/2026 14:39:36
+Machine   : pi-fpu, Debian GNU/Linux 12 (bookworm), noyau 6.12.119+rpt-rpi-v8 (aarch64)
+Python    : 3.11.2
+Dépôt     : branche main, commit f92acc4 (Bilan matériel du 08/12/2026 14:35 : 1/8 OK, 2 attention, 5 en échec)
+Graine    : 1796737176  (valeurs aléatoires reproductibles)
+==============================================================================
+[1] Alimentation             ATTENTION  sous-tension survenue depuis le démarrage
+      get_throttled = 0x50000   temp=46.2'C
+      Cause probable : chargeur trop faible (il faut 5 V / 2,5 A) ou câble trop long et fin.
+[2] Réseau (Internet, DNS)   ERREUR     pas d'accès à Internet
+      adresses du Pi : 192.168.137.76   ([Errno 101] Network is unreachable)
+      Cause probable : partage de connexion Windows coupé, ou coché sur la mauvaise carte
+      (il se coche sur le Wi-Fi, pas sur l'Ethernet). Puis débrancher/rebrancher le câble.
+[3] Heure                    ATTENTION  horloge NON synchronisée (le Pi croit être le 08/12/2026 14:39)
+      Le Pi n'a pas de pile : sans Internet, il repart de la date de l'image.
+      Les commits et les journaux seront mal datés. Attendre 1 min après le démarrage
+      ou réparer Internet (test 2).
+[4] Accès GitHub             ERREUR     GitHub injoignable
+      ssh: connect to host github.com port 22: Network is unreachable
+      Cause probable : pas d'Internet (test 2), ou port 22 bloqué (réseau de l'unif) : voir tests/README.md.
+[5] Pilote SPI               OK         /dev/spidev0.0 ouvert à 0.5 MHz
+[6] FPGA présent             OK         signature 0xCAFE reçue
+      réponse 0xCAFE000B : KEY1=0 KEY0=0 SW=0000 LEDs+1=11
+[7] SPI dans les deux sens   OK         20 valeurs écrites puis relues sans erreur
+      Pi -> FPGA (MOSI) et FPGA -> Pi (MISO) fonctionnent.
+[8] Fiabilité et vitesse     OK         0 erreur à 0.5 MHz ; plus haute vitesse sans erreur : 8 MHz
+       0.5 MHz :   0 erreur(s) sur 500 allers-retours,  5163 échanges SPI/s
+       1.0 MHz :   0 erreur(s) sur 500 allers-retours,  9542 échanges SPI/s
+       2.0 MHz :   0 erreur(s) sur 500 allers-retours, 22951 échanges SPI/s
+       4.0 MHz :   0 erreur(s) sur 500 allers-retours, 30914 échanges SPI/s
+       8.0 MHz :   0 erreur(s) sur 500 allers-retours, 37350 échanges SPI/s
+      Les échanges/s sont limités par Python sur le Pi, pas par le FPGA.
+------------------------------------------------------------------------------
+BILAN : 4/8 OK, 2 attention, 2 en échec
+LEDs  : 00001010  -> LED1 = test 2, LED3 = test 4
