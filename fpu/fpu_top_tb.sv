@@ -3,6 +3,8 @@
 // Le testbench joue le role du processeur : il fabrique l'horloge,
 // ecrit dans les registres et lit les resultats, comme le fera le
 // processeur en phase 2 avec des STR / LDR.
+// Interface : addr sur 3 bits ; config 0 = commande, config 1 = mode,
+// statut en lecture seule a l'adresse 4 (voir fpu_top.sv).
 // =============================================================
 
 `timescale 1ns/1ps
@@ -11,17 +13,19 @@ module fpu_top_tb;
 
     // ---------- 1. Les fils du banc de test ----------
     logic        clk, reset, we;
-    logic [1:0]  addr;
+    logic [2:0]  addr;
     logic [31:0] wdata, rdata;
 
     int n_ok = 0, n_err = 0;
 
     // Adresses et commandes (pour rendre les tests lisibles)
-    localparam logic [1:0] ADDR_IN = 2'd0, ADDR_CFG0 = 2'd1,
-                           ADDR_STATUS = 2'd2, ADDR_OUT = 2'd3;
+    localparam logic [2:0] ADDR_IN = 3'd0, ADDR_CFG0 = 3'd1, ADDR_CFG1 = 3'd2,
+                           ADDR_OUT = 3'd3, ADDR_STATUS = 3'd4;
+    // config 0 = commande
     localparam logic [7:0] OP_ADD = 8'h00, OP_SUB = 8'h01, OP_MUL = 8'h02,
-                           LOAD_A = 8'h04, LOAD_B = 8'h08, START = 8'h10,
-                           FTZ = 8'h20;   // mode flush-to-zero
+                           LOAD_A = 8'h04, LOAD_B = 8'h08, START = 8'h10;
+    // config 1 = mode
+    localparam logic [7:0] MODE_IEEE = 8'h00, MODE_FTZ = 8'h01;
 
     // ---------- 2. Le circuit teste ----------
     fpu_top dut (
@@ -40,7 +44,7 @@ module fpu_top_tb;
     // ---------- 4. Procedures qui imitent le processeur ----------
     // Ecriture : on prepare les signaux sur le front descendant,
     // le registre les capture au front montant suivant.
-    task automatic write_reg(input logic [1:0] ad, input logic [31:0] d);
+    task automatic write_reg(input logic [2:0] ad, input logic [31:0] d);
         @(negedge clk);
         we = 1; addr = ad; wdata = d;
         @(negedge clk);
@@ -48,7 +52,7 @@ module fpu_top_tb;
     endtask
 
     // Lecture : on place l'adresse et on lit rdata
-    task automatic read_reg(input logic [1:0] ad, output logic [31:0] d);
+    task automatic read_reg(input logic [2:0] ad, output logic [31:0] d);
         @(negedge clk);
         we = 0; addr = ad;
         #1 d = rdata;
@@ -118,10 +122,13 @@ module fpu_top_tb;
         fpu_op(32'h3F800000, 32'h00000001, OP_ADD, 32'h3F800000, 4'b0001); // 1 + denormal : arrondi
 
         // --- Les memes cas en mode flush-to-zero ---
-        fpu_op(32'h00C00000, 32'h00800000, OP_SUB | FTZ, 32'h00000000, 4'b0011); // -> 0, underflow
-        fpu_op(32'h00800001, 32'h00800000, OP_SUB | FTZ, 32'h00000000, 4'b0011); // x != y mais x - y = 0 !
-        fpu_op(32'h3F800000, 32'h00000001, OP_ADD | FTZ, 32'h3F800000, 4'b0000); // denormal ignore
-        fpu_op(32'h00400000, 32'h00400000, OP_ADD | FTZ, 32'h00000000, 4'b0000); // 0 + 0
+        // Le mode s'ecrit UNE fois dans config 1 et reste valable pour les calculs suivants.
+        write_reg(ADDR_CFG1, MODE_FTZ);
+        fpu_op(32'h00C00000, 32'h00800000, OP_SUB, 32'h00000000, 4'b0011); // -> 0, underflow
+        fpu_op(32'h00800001, 32'h00800000, OP_SUB, 32'h00000000, 4'b0011); // x != y mais x - y = 0 !
+        fpu_op(32'h3F800000, 32'h00000001, OP_ADD, 32'h3F800000, 4'b0000); // denormal ignore
+        fpu_op(32'h00400000, 32'h00400000, OP_ADD, 32'h00000000, 4'b0000); // 0 + 0
+        write_reg(ADDR_CFG1, MODE_IEEE);                                   // retour au mode IEEE
 
         // --- Interface : operation non implementee (mul) -> NaN + invalid ---
         fpu_op(32'h3FC00000, 32'h3E800000, OP_MUL, 32'h7FC00000, 4'b1000);
@@ -148,6 +155,68 @@ module fpu_top_tb;
             end else begin
                 n_err++;
                 $display("ERREUR : commande pendant le calcul prise en compte, resultat = %h (attendu 3fe00000)", res);
+            end
+        end
+
+        // --- Interface : pendant un calcul, config 1 (le mode) est protege aussi ---
+        // Calcul en mode IEEE dont le resultat est denormal (0x00400000).
+        // Au front suivant le start, on essaie de passer en flush-to-zero :
+        // l'ecriture doit etre ignoree (resultat 0x00400000, mode relu = IEEE).
+        begin
+            logic [31:0] st, res, mode;
+            write_reg(ADDR_IN,   32'h00C00000);            // A
+            write_reg(ADDR_CFG0, LOAD_A);
+            write_reg(ADDR_IN,   32'h00800000);            // B
+            @(negedge clk); we = 1; addr = ADDR_CFG0; wdata = OP_SUB | LOAD_B | START; // front 1 : start
+            @(negedge clk);         addr = ADDR_CFG1; wdata = MODE_FTZ;                // front 2 : INTERDIT -> ignore
+            @(negedge clk); we = 0;
+            do read_reg(ADDR_STATUS, st); while (st[0] == 1'b0);
+            read_reg(ADDR_OUT, res);
+            read_reg(ADDR_CFG1, mode);
+            if (res === 32'h00400000 && mode === {24'd0, MODE_IEEE}) begin
+                n_ok++;
+                $display("OK     : mode pendant le calcul ignore, resultat = %h, mode = %h", res, mode[7:0]);
+            end else begin
+                n_err++;
+                $display("ERREUR : mode pendant le calcul pris en compte, resultat = %h (attendu 00400000), mode = %h (attendu 00)",
+                         res, mode[7:0]);
+            end
+        end
+
+        // --- Interface : le mode se relit, et le bit busy du statut est correct ---
+        begin
+            logic [31:0] mode, st_pendant, st_apres;
+            write_reg(ADDR_CFG1, MODE_FTZ);
+            read_reg(ADDR_CFG1, mode);                     // relecture du mode
+            write_reg(ADDR_CFG1, MODE_IEEE);
+            write_reg(ADDR_IN,   32'h3FC00000);
+            write_reg(ADDR_CFG0, LOAD_A);
+            write_reg(ADDR_IN,   32'h3E800000);
+            write_reg(ADDR_CFG0, OP_ADD | LOAD_B | START);
+            read_reg(ADDR_STATUS, st_pendant);             // juste apres le start : busy = 1, done = 0
+            do read_reg(ADDR_STATUS, st_apres); while (st_apres[0] == 1'b0);   // a la fin : busy = 0, done = 1
+            if (mode === {24'd0, MODE_FTZ} && st_pendant[5] === 1'b1 && st_pendant[0] === 1'b0
+                && st_apres[5] === 1'b0) begin
+                n_ok++;
+                $display("OK     : mode relu = %h, statut pendant = %b, apres = %b (bit 5 = busy, bit 0 = done)",
+                         mode[7:0], st_pendant[5:0], st_apres[5:0]);
+            end else begin
+                n_err++;
+                $display("ERREUR : mode relu = %h (attendu 01), statut pendant = %b (attendu 1xxxx0), apres = %b (attendu 0xxxx1)",
+                         mode[7:0], st_pendant[5:0], st_apres[5:0]);
+            end
+        end
+
+        // --- Interface : les adresses 5 a 7 ne sont pas utilisees et se lisent a 0 ---
+        begin
+            logic [31:0] v5, v6, v7;
+            read_reg(3'd5, v5); read_reg(3'd6, v6); read_reg(3'd7, v7);
+            if (v5 === 32'd0 && v6 === 32'd0 && v7 === 32'd0) begin
+                n_ok++;
+                $display("OK     : adresses 5 a 7 lues a 0");
+            end else begin
+                n_err++;
+                $display("ERREUR : adresses 5 a 7 = %h %h %h (attendu 0)", v5, v6, v7);
             end
         end
 
