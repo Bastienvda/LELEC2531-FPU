@@ -1,0 +1,119 @@
+# Reading C:/intelFPGA_lite/18.1/modelsim_ase/tcl/vsim/pref.tcl
+# do fpu_addsub_run_msim_rtl_verilog.do
+# if {[file exists rtl_work]} {
+# 	vdel -lib rtl_work -all
+# }
+# vlib rtl_work
+# vmap work rtl_work
+# Model Technology ModelSim - Intel FPGA Edition vmap 10.5b Lib Mapping Utility 2016.10 Oct  5 2016
+# vmap work rtl_work 
+# Copying C:/intelFPGA_lite/18.1/modelsim_ase/win32aloem/../modelsim.ini to modelsim.ini
+# Modifying modelsim.ini
+# 
+# vlog -sv -work work +incdir+C:/GitHub/LELEC2531-FPU/fpu {C:/GitHub/LELEC2531-FPU/fpu/fpu_top.sv}
+# Model Technology ModelSim - Intel FPGA Edition vlog 10.5b Compiler 2016.10 Oct  5 2016
+# Start time: 23:24:46 on Dec 09,2026
+# vlog -reportprogress 300 -sv -work work "+incdir+C:/GitHub/LELEC2531-FPU/fpu" C:/GitHub/LELEC2531-FPU/fpu/fpu_top.sv 
+# -- Compiling module fpu_top
+# 
+# Top level modules:
+# 	fpu_top
+# End time: 23:24:46 on Dec 09,2026, Elapsed time: 0:00:00
+# Errors: 0, Warnings: 0
+# vlog -sv -work work +incdir+C:/GitHub/LELEC2531-FPU/fpu {C:/GitHub/LELEC2531-FPU/fpu/fp_addsub.sv}
+# Model Technology ModelSim - Intel FPGA Edition vlog 10.5b Compiler 2016.10 Oct  5 2016
+# Start time: 23:24:46 on Dec 09,2026
+# vlog -reportprogress 300 -sv -work work "+incdir+C:/GitHub/LELEC2531-FPU/fpu" C:/GitHub/LELEC2531-FPU/fpu/fp_addsub.sv 
+# -- Compiling module fp_addsub
+# 
+# Top level modules:
+# 	fp_addsub
+# End time: 23:24:46 on Dec 09,2026, Elapsed time: 0:00:00
+# Errors: 0, Warnings: 0
+# 
+# vlog -sv -work work +incdir+C:/GitHub/LELEC2531-FPU/fpu {C:/GitHub/LELEC2531-FPU/fpu/fpu_top_tb.sv}
+# Model Technology ModelSim - Intel FPGA Edition vlog 10.5b Compiler 2016.10 Oct  5 2016
+# Start time: 23:24:46 on Dec 09,2026
+# vlog -reportprogress 300 -sv -work work "+incdir+C:/GitHub/LELEC2531-FPU/fpu" C:/GitHub/LELEC2531-FPU/fpu/fpu_top_tb.sv 
+# -- Compiling module fpu_top_tb
+# 
+# Top level modules:
+# 	fpu_top_tb
+# End time: 23:24:46 on Dec 09,2026, Elapsed time: 0:00:00
+# Errors: 0, Warnings: 0
+# vlog -sv -work work +incdir+C:/GitHub/LELEC2531-FPU/fpu {C:/GitHub/LELEC2531-FPU/fpu/fp_addsub.sv}
+# Model Technology ModelSim - Intel FPGA Edition vlog 10.5b Compiler 2016.10 Oct  5 2016
+# Start time: 23:24:47 on Dec 09,2026
+# vlog -reportprogress 300 -sv -work work "+incdir+C:/GitHub/LELEC2531-FPU/fpu" C:/GitHub/LELEC2531-FPU/fpu/fp_addsub.sv 
+# -- Compiling module fp_addsub
+# 
+# Top level modules:
+# 	fp_addsub
+# End time: 23:24:47 on Dec 09,2026, Elapsed time: 0:00:00
+# Errors: 0, Warnings: 0
+# vlog -sv -work work +incdir+C:/GitHub/LELEC2531-FPU/fpu {C:/GitHub/LELEC2531-FPU/fpu/fpu_top.sv}
+# Model Technology ModelSim - Intel FPGA Edition vlog 10.5b Compiler 2016.10 Oct  5 2016
+# Start time: 23:24:47 on Dec 09,2026
+# vlog -reportprogress 300 -sv -work work "+incdir+C:/GitHub/LELEC2531-FPU/fpu" C:/GitHub/LELEC2531-FPU/fpu/fpu_top.sv 
+# -- Compiling module fpu_top
+# 
+# Top level modules:
+# 	fpu_top
+# End time: 23:24:47 on Dec 09,2026, Elapsed time: 0:00:00
+# Errors: 0, Warnings: 0
+# 
+# vsim -t 1ps -L altera_ver -L lpm_ver -L sgate_ver -L altera_mf_ver -L altera_lnsim_ver -L cycloneive_ver -L rtl_work -L work -voptargs="+acc"  fpu_top_tb
+# vsim -t 1ps -L altera_ver -L lpm_ver -L sgate_ver -L altera_mf_ver -L altera_lnsim_ver -L cycloneive_ver -L rtl_work -L work -voptargs=""+acc"" fpu_top_tb 
+# Start time: 23:24:49 on Dec 09,2026
+# Loading sv_std.std
+# Loading work.fpu_top_tb
+# Loading work.fpu_top
+# Loading work.fp_addsub
+# 
+# add wave *
+# view structure
+# .main_pane.structure.interior.cs.body.struct
+# view signals
+# .main_pane.objects.interior.cs.body.tree
+# run 20 us
+# OK     : 3fc00000 + 3e800000 = 3fe00000  flags=0000
+# OK     : 3e800000 + 3fc00000 = 3fe00000  flags=0000
+# OK     : 3fc00000 - 3e800000 = 3fa00000  flags=0000
+# OK     : 3fc00000 + 3fc00000 = 40400000  flags=0000
+# OK     : 3fa00000 - 3fc00000 = be800000  flags=0000
+# OK     : 3f800000 + 33c00000 = 3f800001  flags=0001
+# OK     : 3f800000 + 33800000 = 3f800000  flags=0001
+# OK     : 3f800001 + 33800000 = 3f800002  flags=0001
+# OK     : 3f800000 - 33c00000 = 3f7ffffe  flags=0001
+# OK     : 3f800000 - 33000000 = 3f800000  flags=0001
+# OK     : 3fffffff + 33800000 = 40000000  flags=0001
+# OK     : 3dcccccd + 3e4ccccd = 3e99999a  flags=0001
+# OK     : 3fc00000 - 3fc00000 = 00000000  flags=0000
+# OK     : 80000000 + 00000000 = 00000000  flags=0000
+# OK     : 80000000 - 00000000 = 80000000  flags=0000
+# OK     : 7f7fffff + 7f7fffff = 7f800000  flags=0101
+# OK     : 7f800000 + 3f800000 = 7f800000  flags=0000
+# OK     : 7f800000 - 7f800000 = 7fc00000  flags=1000
+# OK     : ff800000 - 7f800000 = ff800000  flags=0000
+# OK     : 7fc00000 + 3f800000 = 7fc00000  flags=0000
+# OK     : 00800000 + 00400000 = 00c00000  flags=0000
+# OK     : 00c00000 - 00800000 = 00400000  flags=0000
+# OK     : 00000001 + 00000001 = 00000002  flags=0000
+# OK     : 00400000 + 00400000 = 00800000  flags=0000
+# OK     : 00800001 - 00800000 = 00000001  flags=0000
+# OK     : 80000005 + 00000003 = 80000002  flags=0000
+# OK     : 3f800000 + 00000001 = 3f800000  flags=0001
+# OK     : 00c00000 - 00800000 = 00000000  flags=0011
+# OK     : 00800001 - 00800000 = 00000000  flags=0011
+# OK     : 3f800000 + 00000001 = 3f800000  flags=0000
+# OK     : 00400000 + 00400000 = 00000000  flags=0000
+# OK     : 3fc00000 + 3e800000 = 7fc00000  flags=1000
+# OK     : commande pendant le calcul ignoree, resultat = 3fe00000
+# OK     : mode pendant le calcul ignore, resultat = 00400000, mode = 00
+# OK     : mode relu = 01, statut pendant = 100000, apres = 000001 (bit 5 = busy, bit 0 = done)
+# OK     : adresses 5 a 7 lues a 0
+# --------------------------------------------
+# Bilan : 36 OK, 0 ERREUR(S)
+# ** Note: $stop    : C:/GitHub/LELEC2531-FPU/fpu/fpu_top_tb.sv(225)
+#    Time: 8001 ns  Iteration: 0  Instance: /fpu_top_tb
+# Break in Module fpu_top_tb at C:/GitHub/LELEC2531-FPU/fpu/fpu_top_tb.sv line 225
