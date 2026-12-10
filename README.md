@@ -46,6 +46,7 @@ Séquence type : écrire le mode (une fois) → écrire A en 0, `load_a` en 1 �
 | `resultats/v1_ftz_seul/` | v1 : flush-to-zero seul, calcul en 1 cycle (code et mesures archivés) |
 | `resultats/v2_ieee_ftz_option/` | v2 : dénormalisés IEEE + option FTZ, 1 cycle (code et mesures archivés) |
 | `v-rapport1` | Version du rapport 1 : IEEE + option FTZ, calcul en 2 cycles (multicycle) |
+| `resultats/v4_interface/` | v4 : interface corrigée (config 1 = mode, statut en adresse 4, adresse sur 3 bits), 2 cycles ; 1 095 LE, slack +6,1 ns |
 | `v-base` | Version de base intégrée au système (à venir) |
 | `v-pipeline` | Version optimisée pipelinée (à venir) |
 | `demo` | Code gelé pour la présentation (à venir) |
