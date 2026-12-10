@@ -1,0 +1,24 @@
+==============================================================================
+Bilan du banc LELEC2531 (Raspberry Pi <-> DE0-Nano)
+Date      : 10/12/2026 15:28:29
+Machine   : pi-fpu, Debian GNU/Linux 12 (bookworm), noyau 6.12.119+rpt-rpi-v8 (aarch64)
+Python    : 3.11.2
+Dépôt     : branche main, commit 4716767 (Doc : connexion au Pi en deux modes, dépannage et réglages)
+Graine    : 1796912909  (valeurs aléatoires reproductibles)
+==============================================================================
+[1] Alimentation             ATTENTION  sous-tension survenue depuis le démarrage
+      get_throttled = 0x50000   temp=41.3'C
+      Cause probable : chargeur trop faible (il faut 5 V / 2,5 A) ou câble trop long et fin.
+[2] Réseau (Internet, DNS)   OK         Internet et DNS OK (adresses du Pi : 192.168.129.225 2a02:a03f:c0ab:2601:62be:51b9:df4e:9b2f)
+      github.com = 140.82.121.3
+[3] Heure                    OK         horloge synchronisée (10/12/2026 15:28)
+[4] Accès GitHub             OK         accès GitHub OK (clé de déploiement)
+[5] Pilote SPI               OK         /dev/spidev0.0 ouvert à 0.5 MHz
+[6] FPGA présent             ERREUR     le FPGA ne répond pas (que des 0 sur MISO)
+      Causes probables : DE0-Nano pas flashée avec releases/demo_spi.sof, débranchée depuis
+      le flash (la configuration s'efface), ou carte d'adaptation mal enfoncée sur GPIO-0.
+[7] SPI dans les deux sens   NON TESTÉ  le FPGA ne répond pas (test 6)
+[8] Fiabilité et vitesse     NON TESTÉ  le FPGA ne répond pas (test 6)
+------------------------------------------------------------------------------
+BILAN : 4/8 OK, 1 attention, 3 en échec
+LEDs  : pas de bilan sur les LEDs (le FPGA ne répond pas)
