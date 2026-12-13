@@ -1,0 +1,12 @@
+Power Analyzer Status : Successful - Sun Dec 13 20:14:03 2026
+Quartus Prime Version : 18.1.0 Build 625 09/12/2018 SJ Lite Edition
+Revision Name : fpu_addsub
+Top-level Entity Name : fpu_top
+Family : Cyclone IV E
+Device : EP4CE22F17C6
+Power Models : Final
+Total Thermal Power Dissipation : 120.86 mW
+Core Dynamic Thermal Power Dissipation : 6.07 mW
+Core Static Thermal Power Dissipation : 77.59 mW
+I/O Thermal Power Dissipation : 37.20 mW
+Power Estimation Confidence : Low: user provided insufficient toggle rate data

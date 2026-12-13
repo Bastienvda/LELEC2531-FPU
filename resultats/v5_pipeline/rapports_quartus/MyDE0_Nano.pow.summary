@@ -1,0 +1,12 @@
+Power Analyzer Status : Successful - Sun Dec 13 20:17:09 2026
+Quartus Prime Version : 18.1.0 Build 625 09/12/2018 SJ Lite Edition
+Revision Name : MyDE0_Nano
+Top-level Entity Name : MyDE0_Nano
+Family : Cyclone IV E
+Device : EP4CE22F17C6
+Power Models : Final
+Total Thermal Power Dissipation : 188.50 mW
+Core Dynamic Thermal Power Dissipation : 19.60 mW
+Core Static Thermal Power Dissipation : 77.99 mW
+I/O Thermal Power Dissipation : 90.91 mW
+Power Estimation Confidence : Low: user provided insufficient toggle rate data
