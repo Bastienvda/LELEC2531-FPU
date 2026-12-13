@@ -12,7 +12,7 @@ processeur ARM pipeliné du Lab 5 et pilotée par un Raspberry Pi via SPI.
 |---|---|
 | `fpu/` | FPU seul : `fp_addsub.sv` (cœur), `fpu_top.sv` (registres + contrôle), testbenches, projet Quartus de test, modèle Python de référence |
 | `system/` | Projet Quartus du Lab 5 (processeur pipeliné + SPI + LEDs), dans lequel le FPU est intégré |
-| `asm/` | Programmes assembleur (`.s`) et `.hex` générés par AssDeb |
+| `asm/` | Programmes assembleur (`.s`) et `.hex` générés par `mini_asm.py` (sous-ensemble du processeur du Lab 5 : ADD, SUB, AND, ORR, LDR, STR, B ; pas de CMP ni de MOV) |
 | `pi/` | Script Python du FPU sur le Raspberry Pi (registres de configuration et données envoyés en SPI, lecture du résultat) |
 | `tests/` | Bilan du banc Pi ↔ DE0-Nano (`check_pi.py`), démo SPI et journaux de tests (voir `tests/README.md`) |
 | `resultats/` | Captures, résumés Quartus et transcripts, par version |
@@ -43,6 +43,7 @@ Séquence type : écrire le mode (une fois) → écrire A en 0, `load_a` en 1 �
 
 | Tag | Version |
 |---|---|
+| `resultats/v0_cpu_seul/` | v0 : système du Lab 5 sans FPU, référence des KPI ; 1 274 LE, slack +3,9 ns, 179,3 mW |
 | `resultats/v1_ftz_seul/` | v1 : flush-to-zero seul, calcul en 1 cycle (code et mesures archivés) |
 | `resultats/v2_ieee_ftz_option/` | v2 : dénormalisés IEEE + option FTZ, 1 cycle (code et mesures archivés) |
 | `v-rapport1` | Version du rapport 1 : IEEE + option FTZ, calcul en 2 cycles (multicycle) |
