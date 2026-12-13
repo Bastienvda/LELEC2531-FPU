@@ -2,7 +2,10 @@
 // fpu_top.sv - Enveloppe sequentielle du FPU (interface imposee)
 // LELEC2531 - Projet P3 FPU
 //
-// VERSION PIPELINEE : le calcul est fait par fp_addsub_pipe (3 etages).
+// VERSION PIPELINEE : deux unites de calcul en 3 etages, en parallele :
+//   fp_addsub_pipe (addition, soustraction) et fp_mul_pipe (multiplication).
+// Elles ont la meme latence : les deux calculent a chaque start, et on
+// garde a la sortie le resultat de l'unite demandee par l'operation.
 // La version multicycle (coeur combinatoire fp_addsub, 2 cycles et une
 // contrainte multicycle) est celle du tag v-base.
 //
@@ -22,8 +25,8 @@
 // Carte des adresses (addr, 3 bits) - inchangee par le pipeline :
 //   0 : registre d'entree   (lecture / ecriture)
 //   1 : config 0 = commande (lecture / ecriture)
-//         [1:0] op     : 00 = A + B, 01 = A - B
-//                        10 = mul, 11 = div (pas encore implementes -> NaN + invalid)
+//         [1:0] op     : 00 = A + B, 01 = A - B, 10 = A x B
+//                        11 = division (pas encore implementee -> NaN + invalid)
 //         [2]   load_a : recopier le registre d'entree dans A
 //         [3]   load_b : recopier le registre d'entree dans B
 //         [4]   start  : lancer le calcul (avec les A et B a jour)
@@ -51,8 +54,7 @@
 //
 // Pendant un calcul (busy = 1, 3 cycles), les ecritures dans config 0 et
 // config 1 restent ignorees, comme avant : l'interface ne change pas, et le
-// choix NaN pour mul / div (cfg0[1], lu a la fin du calcul) reste celui de
-// ce calcul. Le coeur pipeline, lui, accepterait un nouveau calcul a chaque
+// choix de l'unite (cfg0[1:0], lu a la fin du calcul) reste celui de ce calcul. Le coeur pipeline, lui, accepterait un nouveau calcul a chaque
 // cycle : chaque calcul y emporte sa propre configuration (sub, ftz).
 //
 // Utilisation typique (inchangee) :
@@ -91,11 +93,14 @@ module fpu_top (
     logic        start_q;     // 1 pendant le cycle qui suit le start : le calcul entre dans l'etage 1
     logic        busy;        // un calcul est en cours
 
-    // ---------- Le coeur de calcul pipeline (3 etages) ----------
+    // ---------- Les deux unites de calcul pipelinees (3 etages) ----------
     logic        core_valid;  // le resultat d'un calcul sort de l'etage 3
-    logic        core_busy;   // un calcul est dans R1 ou R2
-    logic [31:0] core_result;
+    logic        core_busy;   // un calcul est dans R1 ou R2 (addition)
+    logic [31:0] core_result; // addition / soustraction
     logic [3:0]  core_flags;
+    logic        mul_valid, mul_busy;
+    logic [31:0] mul_result;  // multiplication
+    logic [3:0]  mul_flags;
 
     fp_addsub_pipe core (
         .clk       (clk),
@@ -111,10 +116,23 @@ module fpu_top (
         .flags     (core_flags)
     );
 
+    fp_mul_pipe mulu (
+        .clk       (clk),
+        .reset     (reset),
+        .valid_in  (start_q),
+        .a         (a_reg),
+        .b         (b_reg),
+        .ftz       (cfg1[0]),
+        .valid_out (mul_valid),
+        .busy      (mul_busy),
+        .result    (mul_result),
+        .flags     (mul_flags)
+    );
+
     // Decodage des ecritures dans les registres de configuration.
     // Pendant un calcul, elles sont ignorees (voir l'en-tete).
     logic wr_cfg0, wr_cfg1;
-    assign busy    = start_q | core_busy;
+    assign busy    = start_q | core_busy | mul_busy;
     assign wr_cfg0 = we && (addr == ADDR_CFG0) && !busy;
     assign wr_cfg1 = we && (addr == ADDR_CFG1) && !busy;
 
@@ -152,14 +170,22 @@ module fpu_top (
 
             // Le calcul sort de l'etage 3 (3e front apres le start) :
             // on capture le resultat dans le registre de sortie.
+            // Les deux unites ont la meme latence : on garde celle demandee.
             if (core_valid) begin
-                if (cfg0[1]) begin                      // mul / div : pas encore la
-                    out_reg         <= 32'h7FC00000;    // NaN
-                    status_reg[4:1] <= 4'b1000;         // invalid
-                end else begin
-                    out_reg         <= core_result;
-                    status_reg[4:1] <= core_flags;
-                end
+                case (cfg0[1:0])
+                    2'b10: begin                        // multiplication
+                        out_reg         <= mul_result;
+                        status_reg[4:1] <= mul_flags;
+                    end
+                    2'b11: begin                        // division : pas encore la
+                        out_reg         <= 32'h7FC00000;    // NaN
+                        status_reg[4:1] <= 4'b1000;         // invalid
+                    end
+                    default: begin                      // addition / soustraction
+                        out_reg         <= core_result;
+                        status_reg[4:1] <= core_flags;
+                    end
+                endcase
                 status_reg[0] <= 1'b1;                  // done = 1
             end
         end

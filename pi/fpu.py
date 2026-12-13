@@ -12,7 +12,8 @@ Le FPGA doit être flashé avec le système compilé dans system/ (programme fpu
     python3 pi/fpu.py 1.5 + 2.25              une opération, détaillée
     python3 pi/fpu.py 1e-39 - 5e-40 --ftz     la même chose en mode flush-to-zero
     python3 pi/fpu.py 7F7FFFFF + 7F7FFFFF --hex   opérandes donnés en hexadécimal
-    python3 pi/fpu.py 1 "*" 2                 mul / div : non implémentés -> NaN + invalid
+    python3 pi/fpu.py 1.5 "*" 2.25            multiplication (guillemets : * est spécial pour le shell)
+    python3 pi/fpu.py 1 / 2                   division : pas encore implémentée -> NaN + invalid
     python3 pi/fpu.py --test 10000            10 000 opérations aléatoires vérifiées
     python3 pi/fpu.py --vecteurs              les 200 vecteurs du testbench (system/sim)
     python3 pi/fpu.py --balayage              débit et erreurs de 0,5 à 8 MHz
@@ -52,7 +53,7 @@ CASE_A, CASE_B, CASE_CFG0, CASE_CFG1, CASE_TICKET = 0, 1, 2, 3, 4      # Pi -> p
 CASE_RESULTAT, CASE_STATUT, CASE_ECHO = 0, 1, 2                         # processeur -> Pi
 
 OPERATIONS = {"+": 0b00, "-": 0b01, "*": 0b10, "/": 0b11}
-NOMS_OP = {0b00: "addition", 0b01: "soustraction", 0b10: "multiplication (non implémentée)",
+NOMS_OP = {0b00: "addition", 0b01: "soustraction", 0b10: "multiplication",
            0b11: "division (non implémentée)"}
 NAN = 0x7FC00000
 
@@ -111,9 +112,12 @@ def charger_modele():
 
 def attendu(modele, a, b, op, mode):
     """(résultat, statut) attendus, et résultat numpy pour comparaison."""
-    if op >= 2:                                   # mul / div : NaN + invalid
+    if op == 0b11:                                # division : pas encore -> NaN + invalid
         return NAN, statut_attendu((1, 0, 0, 0)), NAN
-    r, fl = modele.rtl(a, b, op, mode)
+    if op == 0b10:                                # multiplication
+        r, fl = modele.rtl_mul(a, b, mode)
+        return r, statut_attendu(fl), modele.ref_mul(a, b, mode)
+    r, fl = modele.rtl(a, b, op, mode)            # addition / soustraction
     return r, statut_attendu(fl), modele.ref(a, b, op, mode)
 
 
@@ -254,15 +258,20 @@ def mode_une_operation(args, modele):
     return ok, "OK" if ok else "ERREUR"
 
 
-def operandes_aleatoires(rng):
-    """Comme gen_vecteurs.py : beaucoup d'exposants extrêmes (0, 255...) et d'exposants voisins."""
+def operandes_aleatoires(rng, modele):
+    """Comme gen_vecteurs.py : addition, soustraction ou multiplication au hasard, avec
+    beaucoup d'exposants extrêmes (0, 255...) et d'exposants voisins."""
+    op = rng.choice([0b00, 0b01, 0b10])
+    if op == 0b10:
+        a, b = modele.operandes_mul(rng)
+        return a, b, op, rng.getrandbits(1)
     def x():
         e = rng.choice([0, 0, 1, 2, 3, 253, 254, 255]) if rng.random() < 0.35 else rng.randint(0, 255)
         return (rng.getrandbits(1) << 31) | (e << 23) | (rng.getrandbits(23) if rng.random() > 0.1 else 0)
     a, b = x(), x()
     if rng.random() < 0.3:
         b = (b & 0x807FFFFF) | (max(0, min(255, ((a >> 23) & 0xFF) + rng.randint(-2, 2))) << 23)
-    return a, b, rng.getrandbits(1), rng.getrandbits(1)
+    return a, b, op, rng.getrandbits(1)
 
 
 def serie(fpu, modele, operations, nom):
@@ -293,7 +302,7 @@ def serie(fpu, modele, operations, nom):
 
 def mode_test(args, modele):
     rng = random.Random(args.graine)
-    ops = [operandes_aleatoires(rng) for _ in range(args.test)]
+    ops = [operandes_aleatoires(rng, modele) for _ in range(args.test)]
     boite, fpu, info = ouvrir(args)
     boite.trames = 0
     journal(f"{args.test} opérations aléatoires (graine {args.graine}), SPI à {args.vitesse / 1e6:g} MHz"
@@ -303,8 +312,13 @@ def mode_test(args, modele):
     n = args.test
     journal(f"  {n} opérations en {duree:.2f} s : {n / duree:.0f} opérations/s, "
             f"{duree / n * 1e6:.0f} µs par opération, {boite.trames / n:.2f} trames SPI par opération")
+    journal(f"  dont {sum(1 for v in ops if v[2] == 0)} additions, {sum(1 for v in ops if v[2] == 1)} "
+            f"soustractions, {sum(1 for v in ops if v[2] == 2)} multiplications")
     journal(f"  écarts au modèle fpu_model.py (résultat + drapeaux) : {erreurs}")
     journal(f"  écarts à numpy (résultat seul)                     : {ecarts}")
+    if ecarts and not erreurs:
+        journal("  (en flush-to-zero, numpy peut différer sur un résultat juste sous le plus petit normal :"
+                " voir fpu/MULTIPLICATION.md)")
     ok = complet and erreurs == 0
     return ok, f"{'OK' if ok else 'ERREUR'} : {n} opérations, {erreurs} erreur(s), {n / duree:.0f} op/s"
 
@@ -332,7 +346,7 @@ def mode_balayage(args, modele):
     tout_ok = True
     for hz in VITESSES_BALAYAGE:
         boite.vitesse(hz)
-        ops = [operandes_aleatoires(rng) for _ in range(n)]
+        ops = [operandes_aleatoires(rng, modele) for _ in range(n)]
         erreurs, _, duree, complet = serie(fpu, modele, ops, f"{hz / 1e6:g} MHz")
         tout_ok &= complet and erreurs == 0
         journal(f"  {hz / 1e6:>6g} MHz  {n / duree:>7.0f}  {duree / n * 1e6:>7.0f}  {erreurs}"

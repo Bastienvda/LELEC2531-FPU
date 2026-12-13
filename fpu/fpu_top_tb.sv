@@ -5,6 +5,7 @@
 // processeur en phase 2 avec des STR / LDR.
 // Interface : addr sur 3 bits ; config 0 = commande, config 1 = mode,
 // statut en lecture seule a l'adresse 4 (voir fpu_top.sv).
+// Operations : 00 = A + B, 01 = A - B, 10 = A x B, 11 = division (pas encore -> NaN).
 // =============================================================
 
 `timescale 1ns/1ps
@@ -22,7 +23,7 @@ module fpu_top_tb;
     localparam logic [2:0] ADDR_IN = 3'd0, ADDR_CFG0 = 3'd1, ADDR_CFG1 = 3'd2,
                            ADDR_OUT = 3'd3, ADDR_STATUS = 3'd4;
     // config 0 = commande
-    localparam logic [7:0] OP_ADD = 8'h00, OP_SUB = 8'h01, OP_MUL = 8'h02,
+    localparam logic [7:0] OP_ADD = 8'h00, OP_SUB = 8'h01, OP_MUL = 8'h02, OP_DIV = 8'h03,
                            LOAD_A = 8'h04, LOAD_B = 8'h08, START = 8'h10;
     // config 1 = mode
     localparam logic [7:0] MODE_IEEE = 8'h00, MODE_FTZ = 8'h01;
@@ -58,6 +59,16 @@ module fpu_top_tb;
         #1 d = rdata;
     endtask
 
+    // Symbole de l'operation pour l'affichage
+    function automatic string symbole(input logic [7:0] op);
+        case (op[1:0])
+            2'b00: return "+";
+            2'b01: return "-";
+            2'b10: return "x";
+            default: return "/";
+        endcase
+    endfunction
+
     // Une operation complete : charger A, charger B + start, attendre, lire
     task automatic fpu_op(input logic [31:0] ta, tb_, input logic [7:0] op,
                           input logic [31:0] expected, input logic [3:0] exp_flags);
@@ -71,11 +82,11 @@ module fpu_top_tb;
         read_reg(ADDR_OUT, res);
         if (res === expected && status[4:1] === exp_flags) begin
             n_ok++;
-            $display("OK     : %h %s %h = %h  flags=%b", ta, op[0] ? "-" : "+", tb_, res, status[4:1]);
+            $display("OK     : %h %s %h = %h  flags=%b", ta, symbole(op), tb_, res, status[4:1]);
         end else begin
             n_err++;
             $display("ERREUR : %h %s %h = %h flags=%b (attendu %h flags=%b)",
-                     ta, op[0] ? "-" : "+", tb_, res, status[4:1], expected, exp_flags);
+                     ta, symbole(op), tb_, res, status[4:1], expected, exp_flags);
         end
     endtask
 
@@ -130,8 +141,23 @@ module fpu_top_tb;
         fpu_op(32'h00400000, 32'h00400000, OP_ADD, 32'h00000000, 4'b0000); // 0 + 0
         write_reg(ADDR_CFG1, MODE_IEEE);                                   // retour au mode IEEE
 
-        // --- Interface : operation non implementee (mul) -> NaN + invalid ---
-        fpu_op(32'h3FC00000, 32'h3E800000, OP_MUL, 32'h7FC00000, 4'b1000);
+        // --- Multiplication (op 10) : valeurs attendues = rtl_mul de fpu_model.py ---
+        fpu_op(32'h3FC00000, 32'h3E800000, OP_MUL, 32'h3EC00000, 4'b0000); // 1.5 x 0.25 = 0.375
+        fpu_op(32'h40000000, 32'h40400000, OP_MUL, 32'h40C00000, 4'b0000); // 2 x 3 = 6
+        fpu_op(32'hBFC00000, 32'h40800000, OP_MUL, 32'hC0C00000, 4'b0000); // -1.5 x 4 = -6
+        fpu_op(32'h3DCCCCCD, 32'h3DCCCCCD, OP_MUL, 32'h3C23D70B, 4'b0001); // 0.1 x 0.1 : arrondi
+        fpu_op(32'h7F7FFFFF, 32'h40000000, OP_MUL, 32'h7F800000, 4'b0101); // max x 2 : overflow
+        fpu_op(32'h00800000, 32'h3F000000, OP_MUL, 32'h00400000, 4'b0000); // min normal x 0.5 : denormal exact
+        fpu_op(32'h00000003, 32'h3F000000, OP_MUL, 32'h00000002, 4'b0011); // denormal x 0.5 : egalite -> pair
+        fpu_op(32'h7F800000, 32'h00000000, OP_MUL, 32'h7FC00000, 4'b1000); // inf x 0 : invalid
+        fpu_op(32'h7FC00000, 32'h3F800000, OP_MUL, 32'h7FC00000, 4'b0000); // NaN x 1
+        fpu_op(32'h00000000, 32'hC0A00000, OP_MUL, 32'h80000000, 4'b0000); // 0 x -5 = -0
+        write_reg(ADDR_CFG1, MODE_FTZ);
+        fpu_op(32'h00800000, 32'h3F000000, OP_MUL, 32'h00000000, 4'b0011); // FTZ : -> 0, underflow
+        write_reg(ADDR_CFG1, MODE_IEEE);
+
+        // --- Interface : operation non implementee (division) -> NaN + invalid ---
+        fpu_op(32'h3FC00000, 32'h3E800000, OP_DIV, 32'h7FC00000, 4'b1000);
 
         // --- Interface : pendant un calcul, config 0 est protegee ---
         // On lance 1.5 + 0.25, puis, aux deux fronts SUIVANTS (pendant le calcul),
@@ -225,4 +251,4 @@ module fpu_top_tb;
         $stop;
     end
 
-endmodule
+endmodule

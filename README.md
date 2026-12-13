@@ -10,7 +10,7 @@ processeur ARM pipeliné du Lab 5 et pilotée par un Raspberry Pi via SPI.
 
 | Dossier | Contenu |
 |---|---|
-| `fpu/` | FPU seul : `fp_addsub_pipe.sv` (cœur pipeliné en 3 étages, utilisé par `fpu_top`), `fp_addsub.sv` (cœur combinatoire d'origine, référence des tests), `fpu_top.sv` (registres + contrôle), testbenches (`run_pipe.do`, `run_fpu_top.do`), projet Quartus de test, modèle Python de référence |
+| `fpu/` | FPU seul : `fp_addsub_pipe.sv` (addition/soustraction pipelinée en 3 étages), `fp_mul_pipe.sv` (multiplication pipelinée en 3 étages, voir `MULTIPLICATION.md`), `fp_addsub.sv` (cœur combinatoire d'origine, référence des tests), `fpu_top.sv` (registres + contrôle), testbenches (`run_pipe.do`, `run_mul.do`, `run_fpu_top.do`), projet Quartus de test, modèle Python de référence |
 | `system/` | Projet Quartus du Lab 5 (processeur pipeliné + SPI + LEDs), dans lequel le FPU est intégré ; `system/sim/` : testbench du système complet avec un Pi virtuel (`do run.do` dans ModelSim) |
 | `asm/` | Programmes assembleur (`.s`) et `.hex` générés par `mini_asm.py` (sous-ensemble du processeur du Lab 5 : ADD, SUB, AND, ORR, LDR, STR, B ; pas de CMP ni de MOV) ; `fpu_service.s` est le programme chargé dans `system/`, `lab5_pgcd.s` celui de la référence CPU seul |
 | `pi/` | Script Python du FPU sur le Raspberry Pi (registres de configuration et données envoyés en SPI, lecture du résultat) |
@@ -28,7 +28,7 @@ calculs suivants).
 | Adresse | Registre | Accès | Contenu |
 |---|---|---|---|
 | 0 | Entrée | lecture / écriture | Donnée de 32 bits (opérande A ou B) |
-| 1 | Config 0 : commande | lecture / écriture | `[1:0]` op (00 = A + B, 01 = A − B, 10/11 = mul/div non implémentés → NaN + invalid), `[2]` load_a, `[3]` load_b, `[4]` start |
+| 1 | Config 0 : commande | lecture / écriture | `[1:0]` op (00 = A + B, 01 = A − B, 10 = A × B, 11 = division non implémentée → NaN + invalid), `[2]` load_a, `[3]` load_b, `[4]` start |
 | 2 | Config 1 : mode | lecture / écriture | `[0]` ftz (1 = flush-to-zero, 0 = dénormalisés IEEE, par défaut) ; `[7:1]` réservés |
 | 3 | Sortie | lecture seule | Résultat de 32 bits |
 | 4 | Statut | lecture seule | `[0]` done, `[4:1]` flags {invalid, overflow, underflow, inexact}, `[5]` busy |
@@ -94,6 +94,7 @@ soit 168 µs par opération en simulation avec un SPI à 2 MHz.
 | `v-base` | Version de base intégrée au système : FPU v4 multicycle, validée sur carte (`releases/systeme_fpu_v4_signaltap.sof`) |
 | `resultats/v5_pipeline/` | v5 : FPU pipeliné en 3 étages, sans multicycle ; FPU 1 041 LE et 270 registres, Fmax du système 67,5 MHz, 188,5 mW (FPU 4,5 mW) |
 | `v-pipeline` | Version optimisée : FPU pipeliné en 3 étages, validée sur carte (`releases/systeme_fpu_v5_pipeline.sof`, démo avec SignalTap : `releases/systeme_fpu_v5_pipeline_signaltap.sof`) |
+| `v-multiplication` | Multiplication pipelinée (op 10) en plus de l'addition / soustraction (à venir) |
 | `demo` | Code gelé pour la présentation (à venir) |
 
 Recompiler une ancienne version : `git checkout <tag>`, puis revenir avec `git checkout main`.
@@ -103,4 +104,4 @@ Recompiler une ancienne version : `git checkout <tag>`, puis revenir avec `git c
 - `main` doit toujours compiler et passer les tests.
 - Une branche par chantier (`integration`, `pipeline`), fusionnée dans `main` quand les tests passent.
 - On ne versionne que les sources : Quartus et ModelSim régénèrent le reste (voir `.gitignore`).
-- Le projet `system/` référence les fichiers de `fpu/` (chemins relatifs), il n'en garde pas de copie.
+- Le projet `system/` référence les fichiers de `fpu/` (chemins relatifs), il n'en garde pas de copie.

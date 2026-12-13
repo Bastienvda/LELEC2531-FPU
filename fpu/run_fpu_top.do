@@ -1,10 +1,10 @@
 # =============================================================
-# run_fpu_top.do - Les 36 tests de fpu_top avec le coeur pipeline (P4)
+# run_fpu_top.do - Les tests de fpu_top (addition, soustraction, multiplication)
 # LELEC2531 - Projet P3 FPU
 #
 # Utilisation : File > Change Directory > fpu, puis dans le Transcript :
 #     do run_fpu_top.do
-# Le bilan s'affiche a la fin : "Bilan : 36 OK, 0 ERREUR(S)".
+# Le bilan s'affiche a la fin : "Bilan : 47 OK, 0 ERREUR(S)".
 # Les chronogrammes montrent le bit valid qui avance d'un etage par cycle
 # (start_q -> p1_valid -> p2_valid -> done), a la place de l'ancien compteur.
 # =============================================================
@@ -12,7 +12,7 @@
 catch {quit -sim}
 if {[file exists work]} {vdel -lib work -all}
 vlib work
-vlog -sv fp_addsub_pipe.sv fpu_top.sv fpu_top_tb.sv
+vlog -sv fp_addsub_pipe.sv fp_mul_pipe.sv fpu_top.sv fpu_top_tb.sv
 vsim -voptargs=+acc -onfinish stop work.fpu_top_tb
 
 configure wave -timelineunits ns
