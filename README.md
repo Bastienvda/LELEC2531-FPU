@@ -91,9 +91,9 @@ soit 168 µs par opération en simulation avec un SPI à 2 MHz.
 | `v-rapport1` | Version du rapport 1 : IEEE + option FTZ, calcul en 2 cycles (multicycle) |
 | `resultats/v4_interface/` | v4 : interface corrigée (config 1 = mode, statut en adresse 4, adresse sur 3 bits), 2 cycles ; 1 095 LE, slack +6,1 ns |
 | `resultats/v4_integre/` | v4 intégré au système (programme `fpu_service`) : 2 736 LE dont FPU 1 060, slack +3,0 ns, Fmax 57 MHz, 192,6 mW |
-| `v-base` | Version de base intégrée au système (à venir) |
+| `v-base` | Version de base intégrée au système : FPU v4 multicycle, validée sur carte (`releases/systeme_fpu_v4_signaltap.sof`) |
 | `resultats/v5_pipeline/` | v5 : FPU pipeliné en 3 étages, sans multicycle ; FPU 1 041 LE et 270 registres, Fmax du système 67,5 MHz, 188,5 mW (FPU 4,5 mW) |
-| `v-pipeline` | Version optimisée pipelinée (à venir) |
+| `v-pipeline` | Version optimisée : FPU pipeliné en 3 étages, validée sur carte (`releases/systeme_fpu_v5_pipeline.sof`, démo avec SignalTap : `releases/systeme_fpu_v5_pipeline_signaltap.sof`) |
 | `demo` | Code gelé pour la présentation (à venir) |
 
 Recompiler une ancienne version : `git checkout <tag>`, puis revenir avec `git checkout main`.

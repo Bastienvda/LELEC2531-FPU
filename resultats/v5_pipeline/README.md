@@ -70,6 +70,15 @@ débit d'un calcul par cycle, et ils serviraient si le FPU était alimenté en c
 
 ## Vérification
 
+- **Sur la carte** (13/12/2026 20:26, `releases/systeme_fpu_v5_pipeline.sof`, journaux dans
+  `tests/logs/`) : 200 vecteurs et 10 000 opérations aléatoires sans aucun écart au modèle
+  (résultat et drapeaux) ni à numpy ; aucune erreur de 0,5 à 8 MHz. Débit : 912 op/s à 0,5 MHz,
+  3 105 op/s à 4 MHz, 3 176 op/s à 8 MHz, soit le même qu'avec la v4 (824, 3 165 et 3 490 op/s)
+  aux variations près du logiciel du Pi : la preuve que le goulot est le Pi, pas le FPU.
+- **Version de démo avec SignalTap** (`releases/systeme_fpu_v5_pipeline_signaltap.sof` :
+  4 072 LE, 467 968 bits de mémoire dont 458 752 pour SignalTap, setup +3,857 ns, hold
+  +0,120 ns), testée sur la carte le 13/12/2026 à 20:36 : mêmes résultats, 0 erreur ; débit de
+  945 à 3 733 op/s de 0,5 à 8 MHz (d'un essai à l'autre, le débit varie d'environ 10 %).
 - `fpu/fp_addsub_pipe_tb.sv` (`run_pipe.do`) : environ 85 000 calculs, un par cycle, identiques
   bit à bit (drapeaux compris) au cœur combinatoire ; 3 bugs de pipeline injectés, tous détectés.
 - `fpu/fpu_top_tb.sv` (`run_fpu_top.do`) : 36 OK, 0 erreur.
