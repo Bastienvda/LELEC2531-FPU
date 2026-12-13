@@ -38,6 +38,7 @@ PLLJ_PLLSPE_INFO.txt
 
 # --- ModelSim / simulation (regenere a chaque lancement) ---
 **/simulation/modelsim/
+system/sim/MyProgram_Pipelined.hex
 work/
 rtl_work/
 transcript
