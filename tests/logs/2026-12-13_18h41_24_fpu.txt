@@ -1,0 +1,7 @@
+==============================================================================
+FPU sur DE0-Nano, 13/12/2026 18:41:20
+==============================================================================
+10000 opérations aléatoires (graine 2531), SPI à 4 MHz, reset par lgpio
+  10000 opérations en 3.19 s : 3133 opérations/s, 319 µs par opération, 8.00 trames SPI par opération
+  écarts au modèle fpu_model.py (résultat + drapeaux) : 0
+  écarts à numpy (résultat seul)                     : 0
