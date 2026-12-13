@@ -10,7 +10,7 @@ processeur ARM pipeliné du Lab 5 et pilotée par un Raspberry Pi via SPI.
 
 | Dossier | Contenu |
 |---|---|
-| `fpu/` | FPU seul : `fp_addsub.sv` (cœur), `fpu_top.sv` (registres + contrôle), testbenches, projet Quartus de test, modèle Python de référence |
+| `fpu/` | FPU seul : `fp_addsub_pipe.sv` (cœur pipeliné en 3 étages, utilisé par `fpu_top`), `fp_addsub.sv` (cœur combinatoire d'origine, référence des tests), `fpu_top.sv` (registres + contrôle), testbenches (`run_pipe.do`, `run_fpu_top.do`), projet Quartus de test, modèle Python de référence |
 | `system/` | Projet Quartus du Lab 5 (processeur pipeliné + SPI + LEDs), dans lequel le FPU est intégré ; `system/sim/` : testbench du système complet avec un Pi virtuel (`do run.do` dans ModelSim) |
 | `asm/` | Programmes assembleur (`.s`) et `.hex` générés par `mini_asm.py` (sous-ensemble du processeur du Lab 5 : ADD, SUB, AND, ORR, LDR, STR, B ; pas de CMP ni de MOV) ; `fpu_service.s` est le programme chargé dans `system/`, `lab5_pgcd.s` celui de la référence CPU seul |
 | `pi/` | Script Python du FPU sur le Raspberry Pi (registres de configuration et données envoyés en SPI, lecture du résultat) |
@@ -33,8 +33,8 @@ calculs suivants).
 | 3 | Sortie | lecture seule | Résultat de 32 bits |
 | 4 | Statut | lecture seule | `[0]` done, `[4:1]` flags {invalid, overflow, underflow, inexact}, `[5]` busy |
 
-Pendant un calcul (`busy = 1`), les écritures dans les deux registres de configuration sont
-ignorées : c'est ce qui rend valide la contrainte multicycle de `SDC1.sdc`.
+Pendant un calcul (`busy = 1`, 3 cycles avec le cœur pipeliné), les écritures dans les deux
+registres de configuration sont ignorées : un calcul en cours ne peut pas être modifié.
 
 Séquence type : écrire le mode (une fois) → écrire A en 0, `load_a` en 1 → écrire B en 0,
 `op | load_b | start` en 1 → lire 4 jusqu'à `done = 1` → lire le résultat en 3.

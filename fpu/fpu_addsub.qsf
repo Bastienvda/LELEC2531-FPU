@@ -60,6 +60,7 @@ set_global_assignment -name EDA_TEST_BENCH_RUN_SIM_FOR "1 us" -section_id tb_fp_
 set_global_assignment -name EDA_TEST_BENCH_MODULE_NAME fp_addsub_tb -section_id tb_fp_addsub
 set_global_assignment -name SYSTEMVERILOG_FILE fpu_top.sv
 set_global_assignment -name SYSTEMVERILOG_FILE fp_addsub.sv
+set_global_assignment -name SYSTEMVERILOG_FILE fp_addsub_pipe.sv
 set_global_assignment -name PARTITION_NETLIST_TYPE SOURCE -section_id Top
 set_global_assignment -name PARTITION_FITTER_PRESERVATION_LEVEL PLACEMENT_AND_ROUTING -section_id Top
 set_global_assignment -name PARTITION_COLOR 16764057 -section_id Top
@@ -68,8 +69,10 @@ set_global_assignment -name EDA_DESIGN_INSTANCE_NAME dut -section_id fpu_top_tb
 set_global_assignment -name EDA_TEST_BENCH_RUN_SIM_FOR "20 us" -section_id fpu_top_tb
 set_global_assignment -name EDA_TEST_BENCH_MODULE_NAME fpu_top_tb -section_id fpu_top_tb
 set_global_assignment -name EDA_TEST_BENCH_FILE fpu_top_tb.sv -section_id fpu_top_tb
-set_global_assignment -name EDA_TEST_BENCH_FILE fp_addsub.sv -section_id fpu_top_tb
+set_global_assignment -name EDA_TEST_BENCH_FILE fp_addsub_pipe.sv -section_id fpu_top_tb
 set_global_assignment -name EDA_TEST_BENCH_FILE fpu_top.sv -section_id fpu_top_tb
 set_global_assignment -name EDA_TEST_BENCH_FILE fp_addsub_tb.sv -section_id tb_fp_addsub
 set_global_assignment -name SDC_FILE SDC1.sdc
+set_global_assignment -name POWER_DEFAULT_TOGGLE_RATE 12.5%
+set_global_assignment -name POWER_DEFAULT_INPUT_IO_TOGGLE_RATE 12.5%
 set_instance_assignment -name PARTITION_HIERARCHY root_partition -to | -section_id Top

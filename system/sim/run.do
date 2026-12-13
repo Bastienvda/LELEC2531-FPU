@@ -18,7 +18,7 @@ file copy -force ../MyProgram_Pipelined.hex MyProgram_Pipelined.hex
 if {[file exists work]} {vdel -lib work -all}
 vlib work
 vlog -sv -timescale 1ns/1ps ../MyARM_Pipelined.sv ../MySPI.sv ../MyDE0_Nano.sv \
-     ../../fpu/fp_addsub.sv ../../fpu/fpu_top.sv tb_systeme.sv
+     ../../fpu/fp_addsub_pipe.sv ../../fpu/fpu_top.sv tb_systeme.sv
 
 # Simulation : +acc garde tous les signaux visibles ; -onfinish stop garde les
 # chronogrammes ouverts a la fin au lieu de fermer la simulation
@@ -53,7 +53,9 @@ add wave -label A      -radix hexadecimal   /tb_systeme/dut/fpu/a_reg
 add wave -label B      -radix hexadecimal   /tb_systeme/dut/fpu/b_reg
 add wave -label config0 -radix binary       /tb_systeme/dut/fpu/cfg0
 add wave -label config1 -radix binary       /tb_systeme/dut/fpu/cfg1
-add wave -label cnt    -radix unsigned      /tb_systeme/dut/fpu/cnt
+add wave -label start_q                     /tb_systeme/dut/fpu/start_q
+add wave -label p1_valid                    /tb_systeme/dut/fpu/core/p1_valid
+add wave -label p2_valid                    /tb_systeme/dut/fpu/core/p2_valid
 add wave -label busy                        /tb_systeme/dut/fpu/busy
 add wave -label sortie -radix hexadecimal   /tb_systeme/dut/fpu/out_reg
 add wave -label statut -radix binary        /tb_systeme/dut/fpu/status_reg

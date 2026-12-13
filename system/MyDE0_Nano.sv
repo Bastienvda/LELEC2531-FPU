@@ -142,7 +142,7 @@ input logic 		     [1:0]		GPIO_1_IN
 
 	// Registre vise = bits [4:2] de l'adresse :
 	// 0x600 IN, 0x604 CFG0 (commande), 0x608 CFG1 (mode), 0x60C OUT, 0x610 STATUS
-	fpu_top #(.LATENCY(2)) fpu (
+	fpu_top fpu (                       // FPU pipeline : 3 cycles de calcul
 		.clk   (clk),
 		.reset (reset),
 		.we    (MemWriteM & cs_fpu),
