@@ -12,7 +12,7 @@ processeur ARM pipeliné du Lab 5 et pilotée par un Raspberry Pi via SPI.
 |---|---|
 | `fpu/` | FPU seul : `fp_addsub.sv` (cœur), `fpu_top.sv` (registres + contrôle), testbenches, projet Quartus de test, modèle Python de référence |
 | `system/` | Projet Quartus du Lab 5 (processeur pipeliné + SPI + LEDs), dans lequel le FPU est intégré |
-| `asm/` | Programmes assembleur (`.s`) et `.hex` générés par `mini_asm.py` (sous-ensemble du processeur du Lab 5 : ADD, SUB, AND, ORR, LDR, STR, B ; pas de CMP ni de MOV) |
+| `asm/` | Programmes assembleur (`.s`) et `.hex` générés par `mini_asm.py` (sous-ensemble du processeur du Lab 5 : ADD, SUB, AND, ORR, LDR, STR, B ; pas de CMP ni de MOV) ; `fpu_service.s` est le programme chargé dans `system/`, `lab5_pgcd.s` celui de la référence CPU seul |
 | `pi/` | Script Python du FPU sur le Raspberry Pi (registres de configuration et données envoyés en SPI, lecture du résultat) |
 | `tests/` | Bilan du banc Pi ↔ DE0-Nano (`check_pi.py`), démo SPI et journaux de tests (voir `tests/README.md`) |
 | `resultats/` | Captures, résumés Quartus et transcripts, par version |
@@ -50,6 +50,36 @@ Le processeur atteint ses périphériques avec LDR et STR ; le décodeur d'adres
 | `0x400`–`0x43C` | Boîte aux lettres SPI, case k en `0x400 + 4k` : LDR lit la case Pi → processeur, STR écrit la case processeur → Pi |
 | `0x500` | LEDs |
 | `0x600`–`0x610` | FPU (registre = bits 4 à 2) : `0x600` entrée, `0x604` config 0, `0x608` config 1, `0x60C` sortie, `0x610` statut |
+
+## Protocole SPI (Pi ↔ processeur)
+
+Le Pi ne parle pas directement au FPU : il dépose sa requête dans la boîte aux lettres SPI,
+et le programme `asm/fpu_service.s` du processeur la confie au FPU.
+
+| Case | Pi → processeur (le Pi écrit) | Processeur → Pi (le Pi lit) |
+|---|---|---|
+| 0 | A (32 bits) | Résultat |
+| 1 | B (32 bits) | Statut du FPU (`[0]` done, `[4:1]` flags, `[5]` busy) |
+| 2 | Config 0 : opération `[1:0]` | Ticket traité |
+| 3 | Config 1 : mode `[0]` (1 = flush-to-zero) | — |
+| 4 | Ticket | — |
+
+Trame SPI de 5 octets : `[0x80 | case, d31..24, d23..16, d15..8, d7..0]` pour écrire,
+`[case, 0, 0, 0, 0]` pour lire (la donnée revient dans les 4 derniers octets de la réponse).
+
+Une opération, côté Pi :
+1. au lancement du script, lire la case 2 : c'est le dernier ticket traité ;
+2. écrire A, B, config 0, config 1, puis le ticket suivant dans la case 4, **en dernier** ;
+3. relire la case 2 jusqu'à y trouver ce ticket ;
+4. lire le résultat (case 0) et le statut (case 1).
+
+Le processeur fait le chemin inverse : il attend un ticket différent du dernier traité, pilote
+le FPU, dépose le résultat et le statut, puis publie le ticket **en dernier**. Au démarrage, il
+considère le ticket présent comme déjà traité : relancer le script, avec ou sans reset, ne
+rejoue jamais une vieille requête. Les LEDs affichent l'octet bas du dernier ticket traité.
+
+Coût : 8 trames SPI par opération (5 écritures, au moins une lecture du ticket, 2 lectures),
+soit 168 µs par opération en simulation avec un SPI à 2 MHz.
 
 ## Versions (tags)
 
