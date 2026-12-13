@@ -55,6 +55,14 @@ derive_clock_uncertainty
 #**************************************************************
 # Set Multicycle Path
 #**************************************************************
+# FPU (fpu_top, LATENCY = 2) : les chemins qui partent des operandes (a_reg,
+# b_reg) et de la configuration (cfg0 = commande, cfg1 = mode) et qui traversent
+# fp_addsub ont 2 periodes (40 ns) pour arriver dans le registre de sortie et
+# dans le statut. Valable parce que fpu_top ignore toute ecriture dans cfg0 et
+# cfg1 pendant le calcul (busy = 1). Meme contrainte que fpu/SDC1.sdc, avec le
+# chemin hierarchique de l'instance (fpu_top:fpu).
+set_multicycle_path -setup 2 -from [get_registers {fpu_top:fpu|a_reg[*] fpu_top:fpu|b_reg[*] fpu_top:fpu|cfg0[*] fpu_top:fpu|cfg1[*]}] -to [get_registers {fpu_top:fpu|out_reg[*] fpu_top:fpu|status_reg[*]}]
+set_multicycle_path -hold  1 -from [get_registers {fpu_top:fpu|a_reg[*] fpu_top:fpu|b_reg[*] fpu_top:fpu|cfg0[*] fpu_top:fpu|cfg1[*]}] -to [get_registers {fpu_top:fpu|out_reg[*] fpu_top:fpu|status_reg[*]}]
 
 
 

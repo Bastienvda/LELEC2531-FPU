@@ -389,6 +389,8 @@ set_global_assignment -name USE_SIGNALTAP_FILE MyDE0_Nano.stp
 set_global_assignment -name SYSTEMVERILOG_FILE MyARM_Pipelined.sv
 set_global_assignment -name SYSTEMVERILOG_FILE MyDE0_Nano.sv
 set_global_assignment -name SYSTEMVERILOG_FILE MySPI.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../fpu/fp_addsub.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../fpu/fpu_top.sv
 set_global_assignment -name SDC_FILE MyDE0_Nano.sdc
 set_global_assignment -name SIGNALTAP_FILE MyDE0_Nano.stp
 

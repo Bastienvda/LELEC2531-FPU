@@ -39,6 +39,18 @@ ignorées : c'est ce qui rend valide la contrainte multicycle de `SDC1.sdc`.
 Séquence type : écrire le mode (une fois) → écrire A en 0, `load_a` en 1 → écrire B en 0,
 `op | load_b | start` en 1 → lire 4 jusqu'à `done = 1` → lire le résultat en 3.
 
+## Carte mémoire du système (`system/`)
+
+Le processeur atteint ses périphériques avec LDR et STR ; le décodeur d'adresse de
+`MyDE0_Nano.sv` regarde les bits 11 à 8 de l'adresse.
+
+| Adresses | Périphérique |
+|---|---|
+| `0x000`–`0x3FF` | RAM de données (256 mots de 32 bits) |
+| `0x400`–`0x43C` | Boîte aux lettres SPI, case k en `0x400 + 4k` : LDR lit la case Pi → processeur, STR écrit la case processeur → Pi |
+| `0x500` | LEDs |
+| `0x600`–`0x610` | FPU (registre = bits 4 à 2) : `0x600` entrée, `0x604` config 0, `0x608` config 1, `0x60C` sortie, `0x610` statut |
+
 ## Versions (tags)
 
 | Tag | Version |

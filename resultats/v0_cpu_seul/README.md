@@ -26,7 +26,10 @@ on retient le chiffre du Fitter.
 | Slow 1200 mV 0 °C | +4,555 ns | +0,311 ns |
 | Fast 1200 mV 0 °C | +5,960 ns | +0,151 ns |
 
-TNS = 0 partout. Fmax ≈ 1 / (20 − 3,918) ns ≈ 62 MHz (coin le plus lent).
+TNS = 0 partout. Attention : la marge ne se convertit pas directement en Fmax, car
+certains chemins du processeur ne disposent que d'un demi-cycle (le banc de registres est
+écrit sur le front descendant de l'horloge). La Fmax de cette compilation n'a pas été
+relevée ; on peut la retrouver en recompilant le commit 50d0eba (compilation reproductible).
 Les 4 entrées et 55 sorties ne sont pas contraintes : les signaux du Pi sont asynchrones à
 l'horloge du FPGA, seuls les chemins internes sont contraints.
 

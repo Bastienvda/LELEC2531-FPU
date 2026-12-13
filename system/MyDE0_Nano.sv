@@ -67,9 +67,9 @@ input logic 		     [1:0]		GPIO_1_IN
 	logic 		 	clk, reset;
    logic [31:0] 	WriteDataM, DataAdrM;
 	logic 		 	MemWriteM;
-	logic [31:0] 	PCF, InstrF, ReadDataM, ReadData_dmem, ReadData_spi;
+	logic [31:0] 	PCF, InstrF, ReadDataM, ReadData_dmem, ReadData_spi, ReadData_fpu;
 	
-	logic  			cs_dmem, cs_led, cs_spi;
+	logic  			cs_dmem, cs_led, cs_spi, cs_fpu;
 	logic [7:0] 	led_reg;
 	logic [31:0]	spi_data;
 	
@@ -86,16 +86,19 @@ input logic 		     [1:0]		GPIO_1_IN
 	// Address MAP : 0x0000 - 0x03FF : RAM (255 words of 32 bits)
    //               0x0400 - 0x043F : SPI - 16 reg. of 32 bits
    //               0x0500 :        : LED Reg
+   //               0x0600 - 0x0610 : FPU - 5 reg. (IN, CFG0, CFG1, OUT, STATUS)
 
 	assign cs_dmem   = ~DataAdrM[11] & ~DataAdrM[10];											// 0x-0-- to 0x-3--
 	assign cs_spi    = ~DataAdrM[11] &  DataAdrM[10] & ~DataAdrM[9] & ~DataAdrM[8];	// 0x-4--
 	assign cs_led    = ~DataAdrM[11] &  DataAdrM[10] & ~DataAdrM[9] &  DataAdrM[8];	// 0x-5--
+	assign cs_fpu    = ~DataAdrM[11] &  DataAdrM[10] &  DataAdrM[9] & ~DataAdrM[8];	// 0x-6--
 	
 	// Read Data
 	always_comb
 		if (cs_dmem) ReadDataM = ReadData_dmem;
 		else if (cs_spi) ReadDataM = spi_data;
 		else if (cs_led) ReadDataM = {24'h000000, led_reg};
+		else if (cs_fpu) ReadDataM = ReadData_fpu;
 		else ReadDataM = 32'b0;
 	
 	// LED logic	
@@ -132,7 +135,22 @@ input logic 		     [1:0]		GPIO_1_IN
 	assign spi_mosi     	= GPIO_0_PI[15];	// MOSI = pin 20 = GPIO_15
 	
 	assign GPIO_0_PI[13] = spi_cs ? 1'bz : spi_miso;  // MISO = pin 18 = GPIO_13
-	
+
+//=======================================================
+//  FPU (projet P3)
+//=======================================================
+
+	// Registre vise = bits [4:2] de l'adresse :
+	// 0x600 IN, 0x604 CFG0 (commande), 0x608 CFG1 (mode), 0x60C OUT, 0x610 STATUS
+	fpu_top #(.LATENCY(2)) fpu (
+		.clk   (clk),
+		.reset (reset),
+		.we    (MemWriteM & cs_fpu),
+		.addr  (DataAdrM[4:2]),
+		.wdata (WriteDataM),
+		.rdata (ReadData_fpu)
+	);
+
 endmodule
 
 //=======================================================
