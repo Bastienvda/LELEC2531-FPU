@@ -62,4 +62,21 @@ dépend aussi du netlist : le même FPU était estimé à 11,0 mW avec le progra
 
 - `rapports_quartus/` : `MyDE0_Nano.fit.summary`, `.sta.summary`, `.flow.rpt`,
   `.pow.summary`, `.pow.rpt` (détail par bloc).
-- `captures/` : `flow_summary.png`, `timing_multicorner.png`, `power_summary.png`.
+- `captures/` : `flow_summary.png`, `timing_multicorner.png`, `power_summary.png`,
+  `signaltap_trame_spi.png`.
+
+## Preuve du transfert SPI sur la carte (SignalTap)
+
+`captures/signaltap_trame_spi.png` : compilation de démo (SignalTap activé,
+`releases/systeme_fpu_v4_signaltap.sof`), déclenchement sur le front descendant de
+`SPI_CS`, commande `python3 pi/fpu.py 1.5 + 2.25 --vitesse 500000` (13/12/2026 18:40).
+On y voit la première trame du script, la lecture de synchronisation `[0x02, 0, 0, 0, 0]` :
+MOSI ne porte qu'un 1 (octet 0 = `0x02`, lecture de la case 2), `SPI_cnt` compte de 0 à 40,
+`SPI_reg_load` charge la réponse au 8ᵉ bit, et MISO renvoie `0x00000001` (seul le dernier
+bit vaut 1) : le dernier ticket traité était 1, le script a donc utilisé le ticket 2.
+Une trame dure environ 4 600 échantillons à 50 MHz, soit 92 µs (40 bits à 500 kHz).
+
+Test sur carte (`pi/fpu.py`, journaux dans `tests/logs/`) : 200 vecteurs et 10 000 opérations
+aléatoires sans aucun écart au modèle (résultat et drapeaux) ni à numpy ; aucune erreur de
+0,5 à 8 MHz. Débit de bout en bout : 824 op/s à 0,5 MHz, 3 165 op/s à 4 MHz, 3 490 op/s à
+8 MHz (287 µs par opération, dont environ 40 µs de bits SPI ; le reste est le logiciel du Pi).
