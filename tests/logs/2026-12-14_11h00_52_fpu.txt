@@ -1,0 +1,10 @@
+==============================================================================
+FPU sur DE0-Nano, 14/12/2026 11:00:49
+==============================================================================
+Débit de bout en bout selon la vitesse SPI (1000 opérations par vitesse), reset par lgpio
+    vitesse     op/s    µs/op  erreurs
+     0.5 MHz      915     1093  0
+       1 MHz     1401      714  0
+       2 MHz     2439      410  0
+       4 MHz     3103      322  0
+       8 MHz     3235      309  0
