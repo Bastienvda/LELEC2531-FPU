@@ -18,7 +18,7 @@ file copy -force ../MyProgram_Pipelined.hex MyProgram_Pipelined.hex
 if {[file exists work]} {vdel -lib work -all}
 vlib work
 vlog -sv -timescale 1ns/1ps ../MyARM_Pipelined.sv ../MySPI.sv ../MyDE0_Nano.sv \
-     ../../fpu/fp_addsub_pipe.sv ../../fpu/fp_mul_pipe.sv ../../fpu/fpu_top.sv tb_systeme.sv
+     ../../fpu/fp_addsub_pipe.sv ../../fpu/fp_mul_pipe.sv ../../fpu/fp_div_iter.sv ../../fpu/fpu_top.sv tb_systeme.sv
 
 # Simulation : +acc garde tous les signaux visibles ; -onfinish stop garde les
 # chronogrammes ouverts a la fin au lieu de fermer la simulation

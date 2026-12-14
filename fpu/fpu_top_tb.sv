@@ -5,7 +5,8 @@
 // processeur en phase 2 avec des STR / LDR.
 // Interface : addr sur 3 bits ; config 0 = commande, config 1 = mode,
 // statut en lecture seule a l'adresse 4 (voir fpu_top.sv).
-// Operations : 00 = A + B, 01 = A - B, 10 = A x B, 11 = division (pas encore -> NaN).
+// Operations : 00 = A + B, 01 = A - B, 10 = A x B, 11 = A / B (diviseur iteratif, 30 cycles).
+// Drapeaux compares sur 5 bits : {div_zero (statut bit 6), invalid, overflow, underflow, inexact}.
 // =============================================================
 
 `timescale 1ns/1ps
@@ -70,8 +71,9 @@ module fpu_top_tb;
     endfunction
 
     // Une operation complete : charger A, charger B + start, attendre, lire
+    // exp_flags = {div_zero, invalid, overflow, underflow, inexact} (un 4'b... vaut div_zero = 0)
     task automatic fpu_op(input logic [31:0] ta, tb_, input logic [7:0] op,
-                          input logic [31:0] expected, input logic [3:0] exp_flags);
+                          input logic [31:0] expected, input logic [4:0] exp_flags);
         logic [31:0] status, res;
         write_reg(ADDR_IN,   ta);
         write_reg(ADDR_CFG0, LOAD_A);
@@ -80,13 +82,14 @@ module fpu_top_tb;
         // On attend que done passe a 1 (comme le ferait le processeur)
         do read_reg(ADDR_STATUS, status); while (status[0] == 1'b0);
         read_reg(ADDR_OUT, res);
-        if (res === expected && status[4:1] === exp_flags) begin
+        if (res === expected && {status[6], status[4:1]} === exp_flags) begin
             n_ok++;
-            $display("OK     : %h %s %h = %h  flags=%b", ta, symbole(op), tb_, res, status[4:1]);
+            $display("OK     : %h %s %h = %h  flags=%b%s", ta, symbole(op), tb_, res, status[4:1],
+                     status[6] ? "  division par zero" : "");
         end else begin
             n_err++;
-            $display("ERREUR : %h %s %h = %h flags=%b (attendu %h flags=%b)",
-                     ta, symbole(op), tb_, res, status[4:1], expected, exp_flags);
+            $display("ERREUR : %h %s %h = %h flags=%b div_zero=%b (attendu %h flags=%b div_zero=%b)",
+                     ta, symbole(op), tb_, res, status[4:1], status[6], expected, exp_flags[3:0], exp_flags[4]);
         end
     endtask
 
@@ -156,8 +159,82 @@ module fpu_top_tb;
         fpu_op(32'h00800000, 32'h3F000000, OP_MUL, 32'h00000000, 4'b0011); // FTZ : -> 0, underflow
         write_reg(ADDR_CFG1, MODE_IEEE);
 
-        // --- Interface : operation non implementee (division) -> NaN + invalid ---
-        fpu_op(32'h3FC00000, 32'h3E800000, OP_DIV, 32'h7FC00000, 4'b1000);
+        // --- Division (op 11) : valeurs attendues = rtl_div de fpu_model.py ---
+        // Drapeaux sur 5 bits : {div_zero, invalid, overflow, underflow, inexact}
+        fpu_op(32'h3FC00000, 32'h3E800000, OP_DIV, 32'h40C00000, 5'b00000); // 1.5 / 0.25 = 6
+        fpu_op(32'h3F800000, 32'h40400000, OP_DIV, 32'h3EAAAAAB, 5'b00001); // 1 / 3 : arrondi
+        fpu_op(32'hC0C00000, 32'h40800000, OP_DIV, 32'hBFC00000, 5'b00000); // -6 / 4 = -1.5
+        fpu_op(32'h3F800000, 32'h3F800001, OP_DIV, 32'h3F7FFFFE, 5'b00001); // 1 / (1 + 2^-23) : mantisse de A plus petite
+        fpu_op(32'h7F7FFFFF, 32'h3F000000, OP_DIV, 32'h7F800000, 5'b00101); // max / 0.5 : overflow
+        fpu_op(32'h00800000, 32'h40000000, OP_DIV, 32'h00400000, 5'b00000); // min normal / 2 : denormal exact
+        fpu_op(32'h00000001, 32'h40000000, OP_DIV, 32'h00000000, 5'b00011); // plus petit denormal / 2 : egalite -> 0
+        fpu_op(32'h00400000, 32'h00800000, OP_DIV, 32'h3F000000, 5'b00000); // denormal / min normal = 0.5
+        fpu_op(32'h3F800000, 32'h00000000, OP_DIV, 32'h7F800000, 5'b10000); // 1 / 0 : division par zero
+        fpu_op(32'h3FC00000, 32'h3E800000, OP_ADD, 32'h3FE00000, 5'b00000); // addition juste apres : bit 6 retombe
+        fpu_op(32'h3F800000, 32'h80000000, OP_DIV, 32'hFF800000, 5'b10000); // 1 / -0 = -inf
+        fpu_op(32'h00000000, 32'h00000000, OP_DIV, 32'h7FC00000, 5'b01000); // 0 / 0 : invalid
+        fpu_op(32'h7F800000, 32'h7F800000, OP_DIV, 32'h7FC00000, 5'b01000); // inf / inf : invalid
+        fpu_op(32'h7F800000, 32'h00000000, OP_DIV, 32'h7F800000, 5'b00000); // inf / 0 = inf, sans division par zero
+        fpu_op(32'h40000000, 32'h7F800000, OP_DIV, 32'h00000000, 5'b00000); // 2 / inf = 0
+        fpu_op(32'h7FC00000, 32'h3F800000, OP_DIV, 32'h7FC00000, 5'b00000); // NaN / 1
+        write_reg(ADDR_CFG1, MODE_FTZ);
+        fpu_op(32'h00800000, 32'h40000000, OP_DIV, 32'h00000000, 5'b00011); // FTZ : -> 0, underflow
+        fpu_op(32'h3F800000, 32'h00000001, OP_DIV, 32'h7F800000, 5'b10000); // FTZ : 1 / denormal = 1 / 0
+        write_reg(ADDR_CFG1, MODE_IEEE);
+
+        // --- Interface : une division dure 30 cycles, busy = 1 pendant tout le calcul ---
+        // On lance 1 / 3 et on relit le statut a chaque cycle : done doit arriver a la
+        // 30e lecture (le diviseur capture son resultat 30 fronts apres le start),
+        // et busy doit valoir 1 a toutes les lectures d'avant.
+        begin
+            logic [31:0] st, res;
+            int n_lect;
+            bit busy_ok;
+            write_reg(ADDR_IN,   32'h3F800000);            // A = 1
+            write_reg(ADDR_CFG0, LOAD_A);
+            write_reg(ADDR_IN,   32'h40400000);            // B = 3
+            write_reg(ADDR_CFG0, OP_DIV | LOAD_B | START);
+            n_lect = 0; busy_ok = 1;
+            do begin
+                read_reg(ADDR_STATUS, st); n_lect++;
+                if (st[0] == 1'b0 && st[5] !== 1'b1) busy_ok = 0;
+            end while (st[0] == 1'b0);
+            read_reg(ADDR_OUT, res);
+            if (res === 32'h3EAAAAAB && n_lect == 30 && busy_ok && st[5] === 1'b0) begin
+                n_ok++;
+                $display("OK     : division 1 / 3 = %h, done a la lecture %0d, busy = 1 jusque-la", res, n_lect);
+            end else begin
+                n_err++;
+                $display("ERREUR : division 1 / 3 = %h (attendu 3eaaaaab), done a la lecture %0d (attendu 30), busy_ok = %0d",
+                         res, n_lect, busy_ok);
+            end
+        end
+
+        // --- Interface : pendant une division, config 0 et config 1 sont protegees ---
+        // On lance 1 / 3, puis, pendant le calcul, on essaie de lancer une addition
+        // et de passer en flush-to-zero. Les deux ecritures doivent etre ignorees.
+        begin
+            logic [31:0] st, res, mode;
+            write_reg(ADDR_IN,   32'h3F800000);            // A = 1
+            write_reg(ADDR_CFG0, LOAD_A);
+            write_reg(ADDR_IN,   32'h40400000);            // B = 3
+            write_reg(ADDR_CFG0, OP_DIV | LOAD_B | START);
+            repeat (5) @(negedge clk);
+            write_reg(ADDR_CFG0, OP_ADD | LOAD_B | START); // INTERDIT -> ignore
+            repeat (10) @(negedge clk);
+            write_reg(ADDR_CFG1, MODE_FTZ);                // INTERDIT -> ignore
+            do read_reg(ADDR_STATUS, st); while (st[0] == 1'b0);
+            read_reg(ADDR_OUT, res);
+            read_reg(ADDR_CFG1, mode);
+            if (res === 32'h3EAAAAAB && st[4:1] === 4'b0001 && mode === {24'd0, MODE_IEEE}) begin
+                n_ok++;
+                $display("OK     : commandes pendant la division ignorees, resultat = %h, mode = %h", res, mode[7:0]);
+            end else begin
+                n_err++;
+                $display("ERREUR : commandes pendant la division prises en compte, resultat = %h (attendu 3eaaaaab), mode = %h (attendu 00)",
+                         res, mode[7:0]);
+            end
+        end
 
         // --- Interface : pendant un calcul, config 0 est protegee ---
         // On lance 1.5 + 0.25, puis, aux deux fronts SUIVANTS (pendant le calcul),
@@ -251,4 +328,4 @@ module fpu_top_tb;
         $stop;
     end
 
-endmodule
+endmodule

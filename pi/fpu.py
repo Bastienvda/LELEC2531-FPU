@@ -13,7 +13,7 @@ Le FPGA doit être flashé avec le système compilé dans system/ (programme fpu
     python3 pi/fpu.py 1e-39 - 5e-40 --ftz     la même chose en mode flush-to-zero
     python3 pi/fpu.py 7F7FFFFF + 7F7FFFFF --hex   opérandes donnés en hexadécimal
     python3 pi/fpu.py 1.5 "*" 2.25            multiplication (guillemets : * est spécial pour le shell)
-    python3 pi/fpu.py 1 / 2                   division : pas encore implémentée -> NaN + invalid
+    python3 pi/fpu.py 1 / 3                   division
     python3 pi/fpu.py --test 10000            10 000 opérations aléatoires vérifiées
     python3 pi/fpu.py --vecteurs              les 200 vecteurs du testbench (system/sim)
     python3 pi/fpu.py --balayage              débit et erreurs de 0,5 à 8 MHz
@@ -53,9 +53,7 @@ CASE_A, CASE_B, CASE_CFG0, CASE_CFG1, CASE_TICKET = 0, 1, 2, 3, 4      # Pi -> p
 CASE_RESULTAT, CASE_STATUT, CASE_ECHO = 0, 1, 2                         # processeur -> Pi
 
 OPERATIONS = {"+": 0b00, "-": 0b01, "*": 0b10, "/": 0b11}
-NOMS_OP = {0b00: "addition", 0b01: "soustraction", 0b10: "multiplication",
-           0b11: "division (non implémentée)"}
-NAN = 0x7FC00000
+NOMS_OP = {0b00: "addition", 0b01: "soustraction", 0b10: "multiplication", 0b11: "division"}
 
 
 # --------------------------------------------------------------------------
@@ -85,9 +83,10 @@ def float_vers_bits(x):
 
 
 def decrire_statut(statut):
-    """[0] done, [1] inexact, [2] underflow, [3] overflow, [4] invalid, [5] busy."""
-    noms = [nom for bit, nom in ((4, "invalid"), (3, "overflow"), (2, "underflow"), (1, "inexact"))
-            if statut >> bit & 1]
+    """[0] done, [1] inexact, [2] underflow, [3] overflow, [4] invalid, [5] busy,
+    [6] division par zéro."""
+    noms = [nom for bit, nom in ((4, "invalid"), (3, "overflow"), (2, "underflow"), (1, "inexact"),
+                                 (6, "division par zéro")) if statut >> bit & 1]
     etat = "done" if statut & 1 else "PAS done"
     if statut >> 5 & 1:
         etat += ", busy"
@@ -95,8 +94,10 @@ def decrire_statut(statut):
 
 
 def statut_attendu(drapeaux):
-    inv, ovf, unf, inx = drapeaux
-    return (inv << 4) | (ovf << 3) | (unf << 2) | (inx << 1) | 1
+    """drapeaux = (invalid, overflow, underflow, inexact[, division par zéro])."""
+    inv, ovf, unf, inx = drapeaux[:4]
+    dz = drapeaux[4] if len(drapeaux) > 4 else 0
+    return (dz << 6) | (inv << 4) | (ovf << 3) | (unf << 2) | (inx << 1) | 1
 
 
 def charger_modele():
@@ -112,8 +113,9 @@ def charger_modele():
 
 def attendu(modele, a, b, op, mode):
     """(résultat, statut) attendus, et résultat numpy pour comparaison."""
-    if op == 0b11:                                # division : pas encore -> NaN + invalid
-        return NAN, statut_attendu((1, 0, 0, 0)), NAN
+    if op == 0b11:                                # division
+        r, fl = modele.rtl_div(a, b, mode)
+        return r, statut_attendu(fl), modele.ref_div(a, b, mode)
     if op == 0b10:                                # multiplication
         r, fl = modele.rtl_mul(a, b, mode)
         return r, statut_attendu(fl), modele.ref_mul(a, b, mode)
@@ -259,11 +261,14 @@ def mode_une_operation(args, modele):
 
 
 def operandes_aleatoires(rng, modele):
-    """Comme gen_vecteurs.py : addition, soustraction ou multiplication au hasard, avec
-    beaucoup d'exposants extrêmes (0, 255...) et d'exposants voisins."""
-    op = rng.choice([0b00, 0b01, 0b10])
+    """Comme gen_vecteurs.py : addition, soustraction, multiplication ou division au hasard,
+    avec beaucoup d'exposants extrêmes (0, 255...) et d'exposants voisins."""
+    op = rng.choice([0b00, 0b01, 0b10, 0b11])
     if op == 0b10:
         a, b = modele.operandes_mul(rng)
+        return a, b, op, rng.getrandbits(1)
+    if op == 0b11:
+        a, b = modele.operandes_div(rng)
         return a, b, op, rng.getrandbits(1)
     def x():
         e = rng.choice([0, 0, 1, 2, 3, 253, 254, 255]) if rng.random() < 0.35 else rng.randint(0, 255)
@@ -313,12 +318,13 @@ def mode_test(args, modele):
     journal(f"  {n} opérations en {duree:.2f} s : {n / duree:.0f} opérations/s, "
             f"{duree / n * 1e6:.0f} µs par opération, {boite.trames / n:.2f} trames SPI par opération")
     journal(f"  dont {sum(1 for v in ops if v[2] == 0)} additions, {sum(1 for v in ops if v[2] == 1)} "
-            f"soustractions, {sum(1 for v in ops if v[2] == 2)} multiplications")
+            f"soustractions, {sum(1 for v in ops if v[2] == 2)} multiplications, "
+            f"{sum(1 for v in ops if v[2] == 3)} divisions")
     journal(f"  écarts au modèle fpu_model.py (résultat + drapeaux) : {erreurs}")
     journal(f"  écarts à numpy (résultat seul)                     : {ecarts}")
     if ecarts and not erreurs:
         journal("  (en flush-to-zero, numpy peut différer sur un résultat juste sous le plus petit normal :"
-                " voir fpu/MULTIPLICATION.md)")
+                " voir fpu/MULTIPLICATION.md et fpu/DIVISION.md)")
     ok = complet and erreurs == 0
     return ok, f"{'OK' if ok else 'ERREUR'} : {n} opérations, {erreurs} erreur(s), {n / duree:.0f} op/s"
 

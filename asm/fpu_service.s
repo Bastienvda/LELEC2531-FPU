@@ -8,12 +8,12 @@
 @ Boite aux lettres, Pi -> processeur (le processeur lit avec LDR) :
 @   0x400 case 0 : A (32 bits)
 @   0x404 case 1 : B (32 bits)
-@   0x408 case 2 : config 0, operation [1:0] (00 = A + B, 01 = A - B, 10 = A x B)
+@   0x408 case 2 : config 0, operation [1:0] (00 = A + B, 01 = A - B, 10 = A x B, 11 = A / B)
 @   0x40C case 3 : config 1, mode [0] (1 = flush-to-zero, 0 = IEEE)
 @   0x410 case 4 : ticket, ecrit EN DERNIER par le Pi
 @ Boite aux lettres, processeur -> Pi (le processeur ecrit avec STR) :
 @   0x400 case 0 : resultat
-@   0x404 case 1 : statut du FPU ([0] done, [4:1] flags, [5] busy)
+@   0x404 case 1 : statut du FPU ([0] done, [4:1] flags, [5] busy, [6] division par zero)
 @   0x408 case 2 : ticket traite, ecrit EN DERNIER par le processeur
 @ FPU : 0x600 entree, 0x604 config 0, 0x608 config 1, 0x60C sortie, 0x610 statut
 @ LEDs : 0x500 (octet bas du dernier ticket traite)

@@ -2,7 +2,7 @@
 
 Groupe 6 : Bastien Van den Abbeele, Simon Danon.
 
-Unité de calcul flottant IEEE-754 simple précision (addition / soustraction, dénormalisés,
+Unité de calcul flottant IEEE-754 simple précision (addition, soustraction, multiplication, division, dénormalisés,
 option flush-to-zero, drapeaux) sur DE0-Nano (Cyclone IV E EP4CE22F17C6), intégrée au
 processeur ARM pipeliné du Lab 5 et pilotée par un Raspberry Pi via SPI.
 
@@ -10,7 +10,7 @@ processeur ARM pipeliné du Lab 5 et pilotée par un Raspberry Pi via SPI.
 
 | Dossier | Contenu |
 |---|---|
-| `fpu/` | FPU seul : `fp_addsub_pipe.sv` (addition/soustraction pipelinée en 3 étages), `fp_mul_pipe.sv` (multiplication pipelinée en 3 étages, voir `MULTIPLICATION.md`), `fp_addsub.sv` (cœur combinatoire d'origine, référence des tests), `fpu_top.sv` (registres + contrôle), testbenches (`run_pipe.do`, `run_mul.do`, `run_fpu_top.do`), projet Quartus de test, modèle Python de référence |
+| `fpu/` | FPU seul : `fp_addsub_pipe.sv` (addition/soustraction pipelinée en 3 étages), `fp_mul_pipe.sv` (multiplication pipelinée en 3 étages, voir `MULTIPLICATION.md`), `fp_div_iter.sv` (division itérative, un bit par cycle, voir `DIVISION.md`), `fp_addsub.sv` (cœur combinatoire d'origine, référence des tests), `fpu_top.sv` (registres + contrôle), testbenches (`run_pipe.do`, `run_mul.do`, `run_div.do`, `run_fpu_top.do`), projet Quartus de test, modèle Python de référence |
 | `system/` | Projet Quartus du Lab 5 (processeur pipeliné + SPI + LEDs), dans lequel le FPU est intégré ; `system/sim/` : testbench du système complet avec un Pi virtuel (`do run.do` dans ModelSim) |
 | `asm/` | Programmes assembleur (`.s`) et `.hex` générés par `mini_asm.py` (sous-ensemble du processeur du Lab 5 : ADD, SUB, AND, ORR, LDR, STR, B ; pas de CMP ni de MOV) ; `fpu_service.s` est le programme chargé dans `system/`, `lab5_pgcd.s` celui de la référence CPU seul |
 | `pi/` | Script Python du FPU sur le Raspberry Pi (registres de configuration et données envoyés en SPI, lecture du résultat) |
@@ -28,12 +28,12 @@ calculs suivants).
 | Adresse | Registre | Accès | Contenu |
 |---|---|---|---|
 | 0 | Entrée | lecture / écriture | Donnée de 32 bits (opérande A ou B) |
-| 1 | Config 0 : commande | lecture / écriture | `[1:0]` op (00 = A + B, 01 = A − B, 10 = A × B, 11 = division non implémentée → NaN + invalid), `[2]` load_a, `[3]` load_b, `[4]` start |
+| 1 | Config 0 : commande | lecture / écriture | `[1:0]` op (00 = A + B, 01 = A − B, 10 = A × B, 11 = A / B), `[2]` load_a, `[3]` load_b, `[4]` start |
 | 2 | Config 1 : mode | lecture / écriture | `[0]` ftz (1 = flush-to-zero, 0 = dénormalisés IEEE, par défaut) ; `[7:1]` réservés |
 | 3 | Sortie | lecture seule | Résultat de 32 bits |
-| 4 | Statut | lecture seule | `[0]` done, `[4:1]` flags {invalid, overflow, underflow, inexact}, `[5]` busy |
+| 4 | Statut | lecture seule | `[0]` done, `[4:1]` flags {invalid, overflow, underflow, inexact}, `[5]` busy, `[6]` division par zéro |
 
-Pendant un calcul (`busy = 1`, 3 cycles avec le cœur pipeliné), les écritures dans les deux
+Pendant un calcul (`busy = 1`, 3 cycles avec les cœurs pipelinés, 30 pour une division), les écritures dans les deux
 registres de configuration sont ignorées : un calcul en cours ne peut pas être modifié.
 
 Séquence type : écrire le mode (une fois) → écrire A en 0, `load_a` en 1 → écrire B en 0,
@@ -59,7 +59,7 @@ et le programme `asm/fpu_service.s` du processeur la confie au FPU.
 | Case | Pi → processeur (le Pi écrit) | Processeur → Pi (le Pi lit) |
 |---|---|---|
 | 0 | A (32 bits) | Résultat |
-| 1 | B (32 bits) | Statut du FPU (`[0]` done, `[4:1]` flags, `[5]` busy) |
+| 1 | B (32 bits) | Statut du FPU (`[0]` done, `[4:1]` flags, `[5]` busy, `[6]` division par zéro) |
 | 2 | Config 0 : opération `[1:0]` | Ticket traité |
 | 3 | Config 1 : mode `[0]` (1 = flush-to-zero) | — |
 | 4 | Ticket | — |
@@ -95,6 +95,7 @@ soit 168 µs par opération en simulation avec un SPI à 2 MHz.
 | `resultats/v5_pipeline/` | v5 : FPU pipeliné en 3 étages, sans multicycle ; FPU 1 041 LE et 270 registres, Fmax du système 67,5 MHz, 188,5 mW (FPU 4,5 mW) |
 | `v-pipeline` | Version optimisée : FPU pipeliné en 3 étages, validée sur carte (`releases/systeme_fpu_v5_pipeline.sof`, démo avec SignalTap : `releases/systeme_fpu_v5_pipeline_signaltap.sof`) |
 | `v-multiplication` | Multiplication pipelinée (op 10) en plus de l'addition / soustraction, validée sur carte (`releases/systeme_fpu_v6_multiplication.sof`, démo avec SignalTap : `releases/systeme_fpu_v6_multiplication_signaltap.sof`) |
+| `v-division` | Division itérative (op 11) en plus des trois autres opérations, statut bit 6 = division par zéro (à venir) |
 | `demo` | Code gelé pour la présentation (à venir) |
 
 Recompiler une ancienne version : `git checkout <tag>`, puis revenir avec `git checkout main`.
