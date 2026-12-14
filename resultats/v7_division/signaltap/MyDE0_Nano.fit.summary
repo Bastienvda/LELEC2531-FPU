@@ -1,0 +1,16 @@
+Fitter Status : Successful - Mon Dec 14 10:54:39 2026
+Quartus Prime Version : 18.1.0 Build 625 09/12/2018 SJ Lite Edition
+Revision Name : MyDE0_Nano
+Top-level Entity Name : MyDE0_Nano
+Family : Cyclone IV E
+Device : EP4CE22F17C6
+Timing Models : Final
+Total logic elements : 5,999 / 22,320 ( 27 % )
+    Total combinational functions : 5,148 / 22,320 ( 23 % )
+    Dedicated logic registers : 2,807 / 22,320 ( 13 % )
+Total registers : 2807
+Total pins : 154 / 154 ( 100 % )
+Total virtual pins : 0
+Total memory bits : 467,968 / 608,256 ( 77 % )
+Embedded Multiplier 9-bit elements : 7 / 132 ( 5 % )
+Total PLLs : 0 / 4 ( 0 % )

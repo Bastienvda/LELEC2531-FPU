@@ -95,7 +95,7 @@ soit 168 µs par opération en simulation avec un SPI à 2 MHz.
 | `resultats/v5_pipeline/` | v5 : FPU pipeliné en 3 étages, sans multicycle ; FPU 1 041 LE et 270 registres, Fmax du système 67,5 MHz, 188,5 mW (FPU 4,5 mW) |
 | `v-pipeline` | Version optimisée : FPU pipeliné en 3 étages, validée sur carte (`releases/systeme_fpu_v5_pipeline.sof`, démo avec SignalTap : `releases/systeme_fpu_v5_pipeline_signaltap.sof`) |
 | `v-multiplication` | Multiplication pipelinée (op 10) en plus de l'addition / soustraction, validée sur carte (`releases/systeme_fpu_v6_multiplication.sof`, démo avec SignalTap : `releases/systeme_fpu_v6_multiplication_signaltap.sof`) |
-| `v-division` | Division itérative (op 11) en plus des trois autres opérations, statut bit 6 = division par zéro (à venir) |
+| `v-division` | Division itérative (op 11, 30 cycles) en plus des trois autres opérations, statut bit 6 = division par zéro, validée sur carte avec la version de démo (`releases/systeme_fpu_v7_division_signaltap.sof`) ; sans SignalTap : `releases/systeme_fpu_v7_division.sof` |
 | `demo` | Code gelé pour la présentation (à venir) |
 
 Recompiler une ancienne version : `git checkout <tag>`, puis revenir avec `git checkout main`.

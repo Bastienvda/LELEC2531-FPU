@@ -159,6 +159,17 @@ dernier à 4 valeurs comme ModelSim) :
 | Non-régression : `fp_addsub_pipe_tb`, `fp_mul_pipe_tb` | OK |
 | `pi/fpu.py` contre une fausse carte (le modèle derrière un faux `spidev`) : `1 / 3`, `1 / 0`, `--test 5000` (dont 1 225 divisions), `--vecteurs`, `--balayage` | 0 écart |
 
-Pas encore mesuré (Quartus et carte, à faire par Bastien) : surface, Fmax, puissance, tests sur
-la carte. Estimation : quelques centaines d'éléments logiques et environ 200 registres, aucun
+Estimation avant Quartus : quelques centaines d'éléments logiques et environ 200 registres, aucun
 multiplieur câblé.
+
+## 9. Résultats sur le PC et sur la carte (14/12/2026)
+
+| Mesure | Résultat |
+|---|---|
+| ModelSim : `run_div.do`, `run_fpu_top.do`, `system/sim/run.do` | 3 060 divisions 0 erreur (latence 30), 66 OK, 200 opérations 0 erreur |
+| Quartus, FPU seul | 2 965 LE dont diviseur 795, 606 registres dont 200 pour le diviseur, 7 multiplieurs, Fmax 52,9 MHz (chemin critique dans le multiplieur) |
+| Quartus, système | 4 634 LE (21 %), FPU 2 941, Fmax 52,5 MHz, 200,5 mW dont FPU 13,4 mW (diviseur 2,6 mW) |
+| Carte : `1 / 3`, `1 / 0` | 0x3EAAAAAB inexact ; +inf avec division par zéro (statut 0x41) ; identiques au modèle et à numpy |
+| Carte : `--vecteurs`, `--test 10000` (dont 2 423 divisions), `--balayage` | 0 erreur, 0 écart au modèle et à numpy |
+
+Tableaux complets et commentaires : `resultats/v7_division/README.md`.
