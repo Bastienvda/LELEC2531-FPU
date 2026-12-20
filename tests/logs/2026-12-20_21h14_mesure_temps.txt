@@ -1,0 +1,40 @@
+Mesure du temps par opération, sur le Pi, carte flashée avec releases/systeme_fpu_v7_division_signaltap.sof (20/12/2026, vers 21h14)
+
+$ python3 tests/mesure_temps.py --sans-carte
+A. Coût de la vérification sur ce processeur (modèle + numpy), µs par opération
+   addition           98.1
+   soustraction      101.3
+   multiplication     89.1
+   division          133.5
+   mélange +, -, x        95.1
+   mélange +, -, x, /    114.2
+
+$ python3 tests/mesure_temps.py
+A. Coût de la vérification sur ce processeur (modèle + numpy), µs par opération
+   addition           97.8
+   soustraction       94.5
+   multiplication     82.9
+   division          129.8
+   mélange +, -, x        92.2
+   mélange +, -, x, /     99.5
+
+B. Temps par opération sur la carte, µs (2000 opérations par mesure)
+     SPI  mélange    essai  sans vérif  avec vérif   écart  erreurs
+     4 MHz  + - x          1       206.0       342.4   136.4  0
+     4 MHz  + - x /        1       205.9       331.7   125.7  0
+     4 MHz  + - x          2       204.3       314.9   110.6  0
+     4 MHz  + - x /        2       204.3       325.7   121.4  0
+     4 MHz  + - x          3       203.8       312.7   108.9  0
+     4 MHz  + - x /        3       203.5       331.2   127.6  0
+     8 MHz  + - x          1       159.2       269.3   110.0  0
+     8 MHz  + - x /        1       159.7       279.4   119.7  0
+     8 MHz  + - x          2       159.7       266.2   106.5  0
+     8 MHz  + - x /        2       159.4       274.5   115.1  0
+     8 MHz  + - x          3       159.9       266.8   106.9  0
+     8 MHz  + - x /        3       159.8       275.5   115.7  0
+
+   Médianes des 3 essais (µs par opération ; « par trame » = sans vérif / 8)
+     4 MHz  + - x      sans  204.3  avec  314.9  (écart entre essais : 29.7)  par trame  25.5
+     4 MHz  + - x /    sans  204.3  avec  331.2  (écart entre essais :  6.0)  par trame  25.5
+     8 MHz  + - x      sans  159.7  avec  266.8  (écart entre essais :  3.0)  par trame  20.0
+     8 MHz  + - x /    sans  159.7  avec  275.5  (écart entre essais :  4.9)  par trame  20.0
