@@ -14,9 +14,10 @@ processeur ARM pipeliné du Lab 5 et pilotée par un Raspberry Pi via SPI.
 | `system/` | Projet Quartus du Lab 5 (processeur pipeliné + SPI + LEDs), dans lequel le FPU est intégré ; `system/sim/` : testbench du système complet avec un Pi virtuel (`do run.do` dans ModelSim) |
 | `asm/` | Programmes assembleur (`.s`) et `.hex` générés par `mini_asm.py` (sous-ensemble du processeur du Lab 5 : ADD, SUB, AND, ORR, LDR, STR, B ; pas de CMP ni de MOV) ; `fpu_service.s` est le programme chargé dans `system/`, `lab5_pgcd.s` celui de la référence CPU seul |
 | `pi/` | Script Python du FPU sur le Raspberry Pi (registres de configuration et données envoyés en SPI, lecture du résultat) |
-| `tests/` | Bilan du banc Pi ↔ DE0-Nano (`check_pi.py`), démo SPI et journaux de tests (voir `tests/README.md`) |
+| `tests/` | Bilan du banc Pi ↔ DE0-Nano (`check_pi.py`), démo SPI, mesure du temps par opération (`mesure_temps.py`) et journaux de tests (voir `tests/README.md`) |
 | `resultats/` | Captures, résumés Quartus et transcripts, par version |
 | `releases/` | Fichiers `.sof` validés sur carte (démo SPI, puis versions du FPU) |
+| `rapport/` | Rapports remis (PDF) |
 
 ## Interface du FPU (`fpu_top`)
 
@@ -81,28 +82,27 @@ rejoue jamais une vieille requête. Les LEDs affichent l'octet bas du dernier ti
 Coût : 8 trames SPI par opération (5 écritures, au moins une lecture du ticket, 2 lectures),
 soit 168 µs par opération en simulation avec un SPI à 2 MHz.
 
-## Versions (tags)
+## Versions
 
-| Tag | Version |
-|---|---|
-| `resultats/v0_cpu_seul/` | v0 : système du Lab 5 sans FPU, référence des KPI ; 1 274 LE, slack +3,9 ns, 179,3 mW |
-| `resultats/v1_ftz_seul/` | v1 : flush-to-zero seul, calcul en 1 cycle (code et mesures archivés) |
-| `resultats/v2_ieee_ftz_option/` | v2 : dénormalisés IEEE + option FTZ, 1 cycle (code et mesures archivés) |
-| `v-rapport1` | Version du rapport 1 : IEEE + option FTZ, calcul en 2 cycles (multicycle) |
-| `resultats/v4_interface/` | v4 : interface corrigée (config 1 = mode, statut en adresse 4, adresse sur 3 bits), 2 cycles ; 1 095 LE, slack +6,1 ns |
-| `resultats/v4_integre/` | v4 intégré au système (programme `fpu_service`) : 2 736 LE dont FPU 1 060, slack +3,0 ns, Fmax 57 MHz, 192,6 mW |
-| `v-base` | Version de base intégrée au système : FPU v4 multicycle, validée sur carte (`releases/systeme_fpu_v4_signaltap.sof`) |
-| `resultats/v5_pipeline/` | v5 : FPU pipeliné en 3 étages, sans multicycle ; FPU 1 041 LE et 270 registres, Fmax du système 67,5 MHz, 188,5 mW (FPU 4,5 mW) |
-| `v-pipeline` | Version optimisée : FPU pipeliné en 3 étages, validée sur carte (`releases/systeme_fpu_v5_pipeline.sof`, démo avec SignalTap : `releases/systeme_fpu_v5_pipeline_signaltap.sof`) |
-| `v-multiplication` | Multiplication pipelinée (op 10) en plus de l'addition / soustraction, validée sur carte (`releases/systeme_fpu_v6_multiplication.sof`, démo avec SignalTap : `releases/systeme_fpu_v6_multiplication_signaltap.sof`) |
-| `v-division` | Division itérative (op 11, 30 cycles) en plus des trois autres opérations, statut bit 6 = division par zéro, validée sur carte avec la version de démo (`releases/systeme_fpu_v7_division_signaltap.sof`) ; sans SignalTap : `releases/systeme_fpu_v7_division.sof` |
-| `demo` | Code gelé pour la présentation (à venir) |
+Les numéros v0 à v7 sont ceux du rapport final. Chaque version validée a son tag, ses mesures
+dans `resultats/` et, à partir de v4, son fichier `.sof` dans `releases/`.
+
+| Version | Tag | Mesures | Contenu |
+|---|---|---|---|
+| v0 | — | `resultats/v0_cpu_seul/` | Système du Lab 5 sans FPU, référence des KPI : 1 274 LE, slack +3,9 ns, 179,3 mW |
+| v1 | — | `resultats/v1_ftz_seul/` | FPU seul : flush-to-zero seulement, calcul en 1 cycle (code et mesures archivés) |
+| v2 | — | `resultats/v2_ieee_ftz_option/` | FPU seul : dénormalisés IEEE + option flush-to-zero, 1 cycle (code et mesures archivés) |
+| v3 | `v-rapport1` | `resultats/v3_rapport1/` | Version du rapport 1 : IEEE + option flush-to-zero, calcul en 2 cycles (contrainte multicycle) |
+| v4 | `v-base` | `resultats/v4_interface/`, `resultats/v4_integre/` | Version de base : interface corrigée (config 1 = mode, statut en adresse 4, adresse sur 3 bits), intégrée au système (programme `fpu_service`), validée sur carte (`releases/systeme_fpu_v4_signaltap.sof`) |
+| v5 | `v-pipeline` | `resultats/v5_pipeline/` | Addition et soustraction pipelinées en 3 étages, sans contrainte multicycle (`releases/systeme_fpu_v5_pipeline.sof`, démo avec SignalTap : `releases/systeme_fpu_v5_pipeline_signaltap.sof`) |
+| v6 | `v-multiplication` | `resultats/v6_multiplication/` | + multiplication pipelinée (op 10) (`releases/systeme_fpu_v6_multiplication.sof`, démo avec SignalTap : `releases/systeme_fpu_v6_multiplication_signaltap.sof`) |
+| v7 | `v-division` | `resultats/v7_division/` | + division itérative (op 11, 30 cycles), statut bit 6 = division par zéro ; version présentée le 14/12/2026 (`releases/systeme_fpu_v7_division_signaltap.sof` ; sans SignalTap : `releases/systeme_fpu_v7_division.sof`) |
 
 Recompiler une ancienne version : `git checkout <tag>`, puis revenir avec `git checkout main`.
 
 ## Règles de travail
 
 - `main` doit toujours compiler et passer les tests.
-- Une branche par chantier (`integration`, `pipeline`), fusionnée dans `main` quand les tests passent.
+- Une branche par chantier (`integration`, `pipeline`, `multiplication`, `division`), fusionnée dans `main` quand les tests passent.
 - On ne versionne que les sources : Quartus et ModelSim régénèrent le reste (voir `.gitignore`).
 - Le projet `system/` référence les fichiers de `fpu/` (chemins relatifs), il n'en garde pas de copie.

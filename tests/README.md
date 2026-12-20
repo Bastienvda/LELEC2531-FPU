@@ -8,7 +8,8 @@ alimentation, réseau, GitHub, pilote SPI, réponse du FPGA, SPI dans les deux s
 | `check_pi.py` | Bilan de santé complet, en une commande (8 tests) |
 | `demo_spi/demo_spi.py` | Démo manuelle : écrire sur les LEDs, lire le FPGA, ping-pong |
 | `demo_spi/fpga/` | Projet Quartus de la démo (sources seulement) |
-| `logs/` | Un journal par exécution de `check_pi.py` (créé automatiquement) |
+| `mesure_temps.py` | Où passe le temps d'une opération : coût de la vérification sur le Pi, temps par opération avec et sans elle |
+| `logs/` | Un journal par exécution de `check_pi.py` et de `pi/fpu.py` (créé automatiquement) |
 | `../releases/demo_spi.sof` | La démo compilée, prête à flasher |
 
 ## Se connecter au Pi : deux modes

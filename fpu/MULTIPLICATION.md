@@ -127,7 +127,7 @@ nôtre est la même pour l'addition et la multiplication.
 4. **Système** : `tb_systeme` avec les nouveaux vecteurs (addition, soustraction, multiplication).
 5. **Carte** : `pi/fpu.py`, comme pour v4 et v5.
 
-## 7. Ce que Bastien fait (après la préparation)
+## 7. Étapes de validation (sur le PC et la carte)
 
 1. Lire les sections 2 à 4 et le code de `fp_mul_pipe.sv` (même structure que `fp_addsub_pipe`).
 2. ModelSim : `run_mul.do`, `run_fpu_top.do`, puis `system/sim/run.do`.

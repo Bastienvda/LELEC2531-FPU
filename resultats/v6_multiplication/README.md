@@ -2,7 +2,7 @@
 
 Unité `fp_mul_pipe` (3 étages, même interface et même latence que `fp_addsub_pipe`), branchée
 dans `fpu_top` à côté de l'additionneur : les deux unités calculent en parallèle et `fpu_top` garde
-le résultat de l'opération demandée (code 10 = A × B ; 11 = division, pas encore implémentée,
+le résultat de l'opération demandée (code 10 = A × B ; 11 = division, pas encore implémentée en v6, ajoutée en v7,
 renvoie NaN + invalid). Programme `asm/fpu_service.s` inchangé. Quartus Prime 18.1 Lite,
 EP4CE22F17C6, horloge 50 MHz, SignalTap désactivé. Compilé le 13/12/2026 à 22:31 (FPU seul) et
 22:33 (système), sources du commit 5c4b2bb, branche `multiplication`.

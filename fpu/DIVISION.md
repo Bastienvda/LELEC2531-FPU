@@ -132,7 +132,7 @@ soustraction ou une multiplication).
 
 Résultats obtenus pendant la préparation : voir la section 8.
 
-## 7. Ce que Bastien fait (après la préparation)
+## 7. Étapes de validation (sur le PC et la carte)
 
 1. Lire les sections 2 à 4 et le code de `fp_div_iter.sv`.
 2. ModelSim : `run_div.do`, `run_fpu_top.do`, puis `system/sim/run.do`.
